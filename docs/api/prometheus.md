@@ -175,6 +175,7 @@ Metric                     | Type    | Description
 `pihole_queries_forwarded` | gauge   | Number of forwarded DNS queries in FTL's history window
 `pihole_queries_cached`    | gauge   | Number of cached DNS queries in FTL's history window
 `pihole_query_frequency`   | gauge   | Queries per second (rolling average)
+`pihole_blocking_enabled`  | gauge   | `1` while DNS blocking is enabled, `0` in every other state: disabled (including a temporary state set with a timer) or `dnsmasq` failed to start
 `pihole_queries_by_type`   | gauge   | Queries by record type, label `type` (e.g., `A`, `AAAA`, `HTTPS`)
 `pihole_queries_by_status` | gauge   | Queries by processing status, label `status` (e.g., `GRAVITY`, `FORWARDED`, `CACHE`)
 `pihole_queries_by_reply`  | gauge   | Queries by reply type, label `reply` (e.g., `NODATA`, `NXDOMAIN`, `IP`)
