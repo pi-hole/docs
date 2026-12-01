@@ -58,12 +58,13 @@ a second, and any node can be the one that is down.
 And what it deliberately does *not*:
 
 - **Anything that names one particular machine.** The interface it listens on, the addresses it
-  replies with, its certificate, its file paths, its NTP settings.
-- **The DHCP settings.** The lease range, the router, the static leases: they describe what that
-  machine does on its network, and a node that never had a range would otherwise hand its empty one
-  to the node that is serving. With `cluster.dhcp.failover` set the same range on every node - each
-  of them has to be able to serve it on its own. The *leases themselves* do travel, from whichever
-  node is handing out addresses to the ones that might have to take over.
+  replies with, its certificate, its web interface domain, its file paths, its NTP settings.
+- **The DHCP settings**, apart from the static leases. The lease range and the router describe what
+  that machine does on its network, and a node that never had a range would otherwise hand its empty
+  one to the node that is serving. With `cluster.dhcp.failover` set the same range on every node -
+  each of them has to be able to serve it on its own. The static leases in `dhcp.hosts` do travel,
+  as the node taking over needs them, and so do the *leases themselves*, from whichever node is
+  handing out addresses to the ones that might have to take over.
 - **Whether blocking is on.** "Disable blocking" and `pihole disable 5m` act on the node you asked
   only, with a timer or without - a timed pause lives in that node's memory. Pause each node you
   want paused. A restart ends a pause early, and in a cluster somebody else's settings change can
@@ -359,6 +360,11 @@ is a missed packet, two is an absence - and then it restarts FTL so that dnsmasq
 the range. Half a minute is the usual figure, and a busy or distant node can make it a little more.
 The virtual IP address moves on the same two rounds but without the restart, so it is quicker.
 
+A node that is stopped on purpose - `systemctl stop`, a reboot, a shutdown - tells the others on its
+way down, and they take over at once instead of waiting for missed rounds. What is left is the
+restart of the node taking DHCP over. A restart FTL does by itself says nothing, as it is back before
+anybody would take over.
+
 Clients keep the addresses they have throughout, which is the point: a DHCP lease outlives this by
 hours, so nothing on the network has to do anything while it happens.
 
@@ -532,6 +538,12 @@ waiting for their ARP entry to expire. The holder repeats that every round for a
 the address, three times a round while another node says it holds it too and for a round after: a
 client sends to whichever holder it heard from last.
 
+With `cluster.dhcp.failover` on, the address is on the node serving DHCP. Without it, the node holding
+the address keeps it, and a node that comes back does not take it back: moving it gains nothing and
+costs the clients a moment without an answer. Where nobody holds it, the node with the lowest
+identity takes it. Where two do, after the two halves of a split cluster see each other again, the
+lower identity keeps it.
+
 A restart FTL does by itself - one a changed setting asks for, say - leaves the address where it is,
 so the clients do not lose it for the length of the restart. It is given up only when that restart
 hands DHCP to another node, when clustering is switched off, or when `cluster.vip.address` changed.
@@ -577,6 +589,13 @@ and is the better answer either way.
     FTL removes only an address it added itself. One that was already on the interface when
     clustering started is left alone, so pointing `cluster.vip.address` at a node's existing address
     does not take that address away from it.
+
+!!! tip "The web interface on the virtual IP"
+    Each node has a certificate of its own, so a browser opening the web interface on the virtual IP
+    sees a different one whenever the address moves. A reverse proxy in front of the nodes, with one
+    certificate for the name you use, avoids that. `webserver.domain` stays on each node, so set it
+    on every node to the name the proxy sends - a node without a password answers an unknown name
+    with *403 Access denied*.
 
 ---
 
