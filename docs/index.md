@@ -24,6 +24,21 @@ The Pi-hole[®](https://pi-hole.net/trademark-rules-and-brand-guidelines/) is a 
 - **Modern**: blocks ads over both IPv4 and IPv6
 - **Free**: open-source software which helps ensure _you_ are the sole person in control of your privacy
 
+## How Pi-hole knows what to block
+
+Pi-hole does not come with a built-in list of advertisers. It builds its own list of domains to block from **subscribed lists** (often called _adlists_): plain text files, published and maintained by others, which Pi-hole downloads and compiles into a local database. A DNS request for a domain in that database is answered with a sinkhole address instead of the real one, which is why the content never loads.
+
+During installation Pi-hole offers to subscribe you to [StevenBlack's Unified Hosts List](https://github.com/StevenBlack/hosts). You can decline it, and you can add, remove or disable lists at any time afterwards, so **how much Pi-hole blocks depends entirely on the lists you subscribe to**.
+
+A subscribed list is one of two kinds:
+
+- a **blocklist** contributes domains to block
+- an **allowlist** contributes exceptions, which override the blocklists
+
+Subscribed lists are not re-read on every request. [`pihole -g`](main/pihole-command.md#gravity) downloads them and rebuilds the database; it runs on a schedule, and whenever you ask it to. Its output reports, for each list, how many domains were parsed and whether they were added as blocked or as allowed entries, which is the quickest way to confirm that a list you just added does what you expected.
+
+Which lists apply to which clients is covered in [Group Management](group_management/index.md). How the lists and the compiled domains are stored, and which list syntaxes are supported, is covered in the [Domain Database](database/domain-database/index.md).
+
 ---
 
 ## Pi-hole is free, but powered by your support
