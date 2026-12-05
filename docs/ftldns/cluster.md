@@ -5,10 +5,10 @@ whole household has no DNS. The usual answer is to run a second one and hand out
 DHCP, which works but leaves you maintaining two Pi-holes by hand - every blocklist, every local DNS
 record and every setting has to be entered twice, and the two drift apart.
 
-Clustering removes that. Two or more Pi-holes keep their configuration and their lists in step,
-watch each other, and take DHCP over when one of them stops answering. There is no primary and no
-secondary: every node is equal, a change made on any of them reaches the others within a fraction of
-a second, and any node can be the one that is down.
+Clustering removes that. Two or more Pi-holes keep their configuration and their group management in
+step, watch each other, and take DHCP over when one of them stops answering. There is no primary and
+no secondary: every node is equal, a change made on any of them reaches the others within a fraction
+of a second, and any node can be the one that is down.
 
 ---
 
@@ -17,36 +17,37 @@ a second, and any node can be the one that is down.
 - **The configuration.** Upstream DNS servers, local DNS and CNAME records, cache settings, rate
   limits, the web interface theme - almost everything in `pihole.toml`. A change made in the web
   interface of one node is in force on the others about a fifth of a second later.
-- **The lists.** Adlists, allow and deny lists, groups, clients and their assignments. Allow and deny
-  entries, groups and clients take effect as they arrive. Adlists need the domains behind them, so
-  every node whose adlists moved rebuilds its blocking database with `pihole -g` by itself - the
-  node the edit was made on included. A Pi-hole on its own leaves that run to you; a clustered one
-  cannot, or the node you edited would be the only one not blocking the list you just gave it.
+- **Group management.** Everything under *Group Management* in the web interface: groups, clients,
+  allow and deny entries, adlists and their assignments. Allow and deny entries, groups and clients
+  take effect as they arrive. Adlists need the domains behind them, so every node whose adlists
+  moved rebuilds its blocking database with `pihole -g` by itself - the node the edit was made on
+  included. A Pi-hole on its own leaves that run to you; a clustered one cannot, or the node you
+  edited would be the only one not blocking the adlist you just gave it.
 
     Between taking the adlists and finishing that rebuild, a node blocks **nothing** from them - not
     less, none. The domains it holds are filed under the adlists it had a moment ago, and those rows
     are gone, so nothing matches until the rebuild has run. It still answers every query, and allow
     and deny entries still apply; it is the adlists that are absent. This is not the window
     `pihole -g` has on its own, where the old blocking database stays in place until the new one is
-    ready - it arrives without anybody asking for it, so it is worth making large list changes when
-    a gap of a minute or two on the other nodes does not matter.
+    ready - it arrives without anybody asking for it, so it is worth making large adlist changes
+    when a gap of a minute or two on the other nodes does not matter.
 
     One more thing about that run: `pihole -g` builds the new database in a copy and moves the copy
-    into place when it is done, copying the lists in once more right before that, so a list entry
+    into place when it is done, copying group management in once more right before that, so an entry
     added on a node *while its rebuild is running* is kept.
 
-    The lists travel as one unit rather than entry by entry: a node takes a peer's newer set whole,
-    so two nodes whose lists were edited while they could not see each other do not combine the
-    edits - the later set replaces the other. A node whose own edits are replaced that way before
-    any other node had them says so, in the log and as a Pi-hole diagnosis message. Settings are
-    different, as each of them travels on its own - see
-    [What happens when a node comes back](#what-happens-when-a-node-comes-back).
+    Group management travels as one unit rather than entry by entry: a node takes a peer's newer set
+    whole, so two nodes whose group management was edited while they could not see each other do not
+    combine the edits - the later set replaces the other. A node whose own edits are replaced that
+    way before any other node had them says so, in the log and as a Pi-hole diagnosis message.
+    Settings are different, as each of them travels on its own - see [What happens when a node comes
+    back](#what-happens-when-a-node-comes-back).
 
-    Edit the lists through the web interface or the API. A change made to `gravity.db` directly -
-    with `sqlite3`, by a tool that writes the database itself, or by copying a database in - does
-    not count as an edit: the node it was made on replaces it with the cluster's lists and says so,
-    in the log and as a Pi-hole diagnosis message. `pihole -g` putting its new database in place is
-    not such a change.
+    Edit group management through the web interface or the API. A change made to `gravity.db`
+    directly - with `sqlite3`, by a tool that writes the database itself, or by copying a database
+    in - does not count as an edit: the node it was made on replaces it with the cluster's group
+    management and says so, in the log and as a Pi-hole diagnosis message. `pihole -g` putting its
+    new database in place is not such a change.
 - **The membership.** The list of nodes is itself a synchronized setting, so adding a node is one
   edit on one machine rather than one edit per machine.
 - **The credentials**, if you let it. The web interface password, the application passwords and the
@@ -94,10 +95,10 @@ Open **HA cluster** in the web interface of a Pi-hole that is not in one yet. It
 as the page loads and shows you both halves of the answer.
 
 **Start with the Pi-hole you want to keep.** Whichever machine creates the cluster is the one whose
-settings and lists the others will take, and a node that joins gives up its own for the cluster's.
-If one of these machines is the one you have been curating and the others are fresh installs, create
-the cluster *there* and join the fresh ones to it. Doing it the other way round replaces the curated
-one, and nothing asks first.
+settings and group management the others will take, and a node that joins gives up its own for the
+cluster's. If one of these machines is the one you have been curating and the others are fresh
+installs, create the cluster *there* and join the fresh ones to it. Doing it the other way round
+replaces the curated one, and nothing asks first.
 
 That first Pi-hole has nothing to join, so it presses **Create a cluster**. That makes a cluster of
 one: FTL generates the shared secret in `/etc/pihole/cluster_secret` and starts answering the scan so
@@ -112,16 +113,15 @@ one, enter *that* node's web interface password and its fingerprint, and press *
 The password cannot be automatic: it is what proves you are allowed to have the cluster's secret,
 its configuration and its passwords, rather than merely being on the same network as it.
 
-The joining node takes the cluster's shared secret, its member list, its configuration and its
-lists, and **replaces its own with them** - this is the step that decides which machine's setup
-survives, and it is not a merge. It restarts once and comes back as a member; the other nodes
-learn about it because the member list is itself synchronized.
+The joining node takes the cluster's shared secret, its member list, its configuration and its group
+management, and **replaces its own with them** - this is the step that decides which machine's setup
+survives, and it is not a merge. It restarts once and comes back as a member; the other nodes learn
+about it because the member list is itself synchronized.
 
-"Its lists" is worth spelling out, because it is more than the Adlists page: the groups, the
-clients, the domains and the adlists all go, along with everything on the settings pages and the
-web password. Nothing of the joining node's is kept and there is no undo, so export a Teleporter
-archive from it first if any of it matters - or create the cluster on that node instead and join
-the others to it.
+That is all of it: the groups, the clients, the domains and the adlists, along with everything on
+the settings pages and the web password. Nothing of the joining node's is kept and there is no undo,
+so export a Teleporter archive from it first if any of it matters - or create the cluster on that
+node instead and join the others to it.
 
 !!! warning
     Both ends of this have to be encrypted: the password of the other node crosses this connection,
@@ -152,10 +152,11 @@ handed the member list without it first, so they stop polling an address that is
 answering, and only then does clustering stop here - the other way round the removal would never
 leave the machine. FTL restarts at the end of it.
 
-What the node holds is left alone: the configuration and the lists it took from the cluster stay,
-and so does the shared secret, so it can be taken back in later without copying anything again. If
-none of the other nodes is reachable at that moment the node still leaves, and the log says how many
-were told - the ones that were not keep the entry until somebody removes it there.
+What the node holds is left alone: the configuration and the group management it took from the
+cluster stay, and so does the shared secret, so it can be taken back in later without copying
+anything again. If none of the other nodes is reachable at that moment the node still leaves, and
+the log says how many were told - the ones that were not keep the entry until somebody removes it
+there.
 
 DHCP is the one thing that does move. A node that was handing out addresses gives that up on its way
 out, so that the node the cluster elects next is the only one serving - two DHCP servers on one
@@ -260,16 +261,16 @@ of it does not. `/api/cluster/status` shows the address each member was last rea
 At this point the nodes are talking to each other, and within a round or two they are in step.
 
 !!! warning
-    The newest version of each setting wins, and so does the newest set of lists. In a cluster built
-    this way nobody has changed anything yet - none of the commands above is a setting the cluster
-    carries - so there is no "newest" to go on, and the nodes settle on one of them arbitrarily in
-    the first round they can all see each other. That applies to every setting and to the lists
-    alike.
+    The newest version of each setting wins, and so does the newest group management. In a cluster
+    built this way nobody has changed anything yet - none of the commands above is a setting the
+    cluster carries - so there is no "newest" to go on, and the nodes settle on one of them
+    arbitrarily in the first round they can all see each other. That applies to every setting and to
+    group management alike.
 
 A node that holds no version of anything - a fresh install on which nothing has been changed since
 clustering started there - only settles that way with nodes that hold none either. Where a member
-holds one, it waits for that member and takes the settings and the lists from there, so a fresh
-install added this way to an established cluster ends up with the cluster's setup.
+holds one, it waits for that member and takes the settings and the group management from there, so a
+fresh install added this way to an established cluster ends up with the cluster's setup.
 
 If one of these machines is the one you have been curating and the others are fresh installs, do not
 leave that to chance: create the cluster on the curated node
@@ -277,9 +278,9 @@ leave that to chance: create the cluster on the curated node
 
 #### 3. Switch on what you want
 
-The configuration and the lists are kept in step from the moment a node is part of a cluster - there
-is nothing to switch on for that. The other two features are separate, because both of them change
-what the machine does on the network:
+The configuration and group management are kept in step from the moment a node is part of a
+cluster - there is nothing to switch on for that. The other two features are separate, because
+both of them change what the machine does on the network:
 
 ``` bash
 # hand DHCP over when the serving node fails
@@ -407,9 +408,10 @@ starting a server of its own. With three nodes it takes at least three broken di
 cluster can no longer agree, and at that point it is a partition in all but name.
 
 It repairs itself when the nodes can see each other again: the higher identity gives DHCP back and
-releases the address within a few rounds, and the configuration and lists reconcile by timestamp as
-they would after any outage. What does not repair itself is any address handed out twice while the
-two halves were apart, so a DHCP lease time short enough to turn those over is worth having.
+releases the address within a few rounds, and the configuration and group management reconcile by
+timestamp as they would after any outage. What does not repair itself is any address handed out
+twice while the two halves were apart, so a DHCP lease time short enough to turn those over is worth
+having.
 
 Two nodes that still both serve DHCP, or both hold the address, for more than a round after they see
 each other are a conflict the cluster could not settle - `dhcp.active` pinned through the
@@ -474,9 +476,9 @@ Two cases are worth knowing about:
   the connection is refused once, the old key is forgotten, and the next signed answer says what the
   new one is. A line in the log says so. A member that keeps publishing a key it does not serve - a
   proxy in front of it, or something on the path - is polled unpinned so that a renewed key can
-  still be learned, and that is all the unpinned connection carries: its lists and its leases are
-  not taken until it can be identified again, and the log says so once. `cluster.tls.ca` is the
-  answer for a proxy that is meant to be there.
+  still be learned, and that is all the unpinned connection carries: its group management and its
+  leases are not taken until it can be identified again, and the log says so once. `cluster.tls.ca`
+  is the answer for a proxy that is meant to be there.
 - **Joining is the one connection none of this covers**, because a node that is not a member yet
   holds no secret. The password and the cluster secret cross it, so a join needs the pin out of the
   other node's HA cluster page - the connection is then refused unless that node presents exactly
