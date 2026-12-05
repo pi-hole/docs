@@ -126,8 +126,25 @@ nft add rule inet pihole input meta nfproto ipv6 udp sport 546-547 udp dport 546
 
 The last three rules are only needed if you use Pi-hole as a DHCP server (`67`/`68` for IPv4, `546`/`547` for IPv6) or as an NTP server (`123`).
 
+A ruleset file is written declaratively instead, so the same table reads as:
+
+```plain
+table inet pihole {
+    chain input {
+        type filter hook input priority filter; policy accept;
+        ct state related,established accept
+        ip saddr { 127.0.0.0/8, 192.168.0.0/16 } tcp dport 53 accept
+        ip saddr { 127.0.0.0/8, 192.168.0.0/16 } udp dport 53 accept
+        ip saddr 192.168.0.0/16 tcp dport { 80, 443 } accept
+        udp sport 67-68 udp dport 67-68 accept
+        udp dport 123 accept
+        meta nfproto ipv6 udp sport 546-547 udp dport 546-547 accept
+    }
+}
+```
+
 !!! info
-    `nft` does not store rules permanently, so they are lost on reboot. To keep them, add the same rules to the ruleset file your distribution loads at boot: on Debian and Ubuntu that is `/etc/nftables.conf`, loaded by `nftables.service`.
+    `nft` does not store rules permanently, so they are lost on reboot. To keep them, add the table in its declarative form to the ruleset file your distribution loads at boot: on Debian and Ubuntu that is `/etc/nftables.conf`, loaded by `nftables.service`. The `nft add` commands do not work in that file. `nft -c -f /etc/nftables.conf` checks the file without loading it.
 
 ### FirewallD
 
