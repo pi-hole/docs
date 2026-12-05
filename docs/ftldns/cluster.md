@@ -206,8 +206,11 @@ gets no further than that, which is what step 2 is for.
 Copy that file to every other node, keeping its ownership and permissions:
 
 ``` bash
-sudo install -o pihole -g pihole -m 640 cluster_secret /etc/pihole/cluster_secret
+sudo install -o pihole -g pihole -m 600 cluster_secret /etc/pihole/cluster_secret
 ```
+
+A secret of your own works as well if it has at least 32 characters. FTL replaces a shorter one with
+a new one, which then matches no other node.
 
 !!! warning
     Every node of a cluster holds the same secret, and that secret is what lets a node change the
@@ -476,9 +479,10 @@ Two cases are worth knowing about:
   the connection is refused once, the old key is forgotten, and the next signed answer says what the
   new one is. A line in the log says so. A member that keeps publishing a key it does not serve - a
   proxy in front of it, or something on the path - is polled unpinned so that a renewed key can
-  still be learned, and that is all the unpinned connection carries: its group management and its
-  leases are not taken until it can be identified again, and the log says so once. `cluster.tls.ca`
-  is the answer for a proxy that is meant to be there.
+  still be learned, and that is all the unpinned connection carries: it is not handed the
+  configuration, and its group management and its leases are not taken, until it can be identified
+  again. The log and a Pi-hole diagnosis message say so once. `cluster.tls.ca` is the answer for a
+  proxy that is meant to be there.
 - **Joining is the one connection none of this covers**, because a node that is not a member yet
   holds no secret. The password and the cluster secret cross it, so a join needs the pin out of the
   other node's **Settings > Cluster** page - the connection is then refused unless that node
