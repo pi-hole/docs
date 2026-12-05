@@ -79,8 +79,8 @@ And what it deliberately does *not*:
 - **Anything pinned through the environment.** A setting given as an `FTLCONF_` variable, the way
   the Docker image takes its configuration, cannot be changed by anybody - not by you through the
   web interface and not by a peer. A node that pins one is a node the cluster can never bring into
-  line on it, so the HA cluster page names the item rather than leaving you with a difference that
-  never resolves.
+  line on it, so the cluster page says so rather than leaving you with a difference that never
+  resolves.
 
 !!! info
     Each of these is decided by a flag on the individual setting, so `pihole.toml` on each node
@@ -91,8 +91,9 @@ And what it deliberately does *not*:
 
 ### Building a cluster from the web interface
 
-Open **HA cluster** in the web interface of a Pi-hole that is not in one yet. It scans the network
-as the page loads and shows you both halves of the answer.
+Open **Settings > Cluster** in the web interface of a Pi-hole that is not in one yet - the entry
+shows in expert mode. It scans the network as the page loads and shows you both halves of the
+answer.
 
 **Start with the Pi-hole you want to keep.** Whichever machine creates the cluster is the one whose
 settings and group management the others will take, and a node that joins gives up its own for the
@@ -100,11 +101,11 @@ cluster's. If one of these machines is the one you have been curating and the ot
 installs, create the cluster *there* and join the fresh ones to it. Doing it the other way round
 replaces the curated one, and nothing asks first.
 
-That first Pi-hole has nothing to join, so it presses **Create a cluster**. That makes a cluster of
-one: FTL generates the shared secret in `/etc/pihole/cluster_secret` and starts answering the scan so
-the next node can find it. Only do this once - if the scan already found something, a cluster exists
-and creating a second one leaves you with two that ignore each other. The page says so, and names how
-many nodes answered.
+That first Pi-hole has nothing to join, so it presses **Create cluster**. That makes a cluster of
+one: FTL generates the shared secret in `/etc/pihole/cluster_secret` and starts answering the scan
+so the next node can find it. Only do this once - if the scan already found something, a cluster
+exists and creating a second one leaves you with two that ignore each other, which is why the page
+offers it only when the scan found none.
 
 **Every node after that** joins instead. The nodes that are already clustered answer on UDP port
 4712 with nothing but the port they speak HTTPS on, so the scan fills the address in for you. Pick
@@ -135,10 +136,10 @@ cannot create would protect nothing anyway - whoever can reach it can already ma
 nodes whatever they like.
 
 This is also the one connection a cluster cannot authenticate for itself, since the joining node
-holds no secret yet, which is what the **Fingerprint** field is for: every node shows its own
-fingerprint on its HA cluster page, and a joining node refuses to join through anything that does
-not present exactly that certificate. With the field empty the join is refused before anything is
-sent - unless `cluster.tls.ca` is set, which checks the certificate against your own CA instead.
+holds no secret yet, which is what the fingerprint field is for: every node shows its own
+fingerprint under **Settings > Cluster**, and a joining node refuses to join through anything that
+does not present exactly that certificate. With the field empty the join is refused before anything
+is sent - unless `cluster.tls.ca` is set, which checks the certificate against your own CA instead.
 The fingerprint has to be carried by hand from one machine to the other, because one that arrived
 over the connection it is meant to vouch for would vouch for nothing.
 
@@ -147,10 +148,10 @@ neither answers nor is found. It says nothing about the node beyond its HTTPS po
 
 ### Leaving a cluster
 
-**Leave the cluster** at the bottom of the same page takes a node back out. The other nodes are
-handed the member list without it first, so they stop polling an address that is about to stop
-answering, and only then does clustering stop here - the other way round the removal would never
-leave the machine. FTL restarts at the end of it.
+**Leave** at the bottom of the same page takes a node back out. The other nodes are handed the
+member list without it first, so they stop polling an address that is about to stop answering, and
+only then does clustering stop here - the other way round the removal would never leave the machine.
+FTL restarts at the end of it.
 
 What the node holds is left alone: the configuration and the group management it took from the
 cluster stay, and so does the shared secret, so it can be taken back in later without copying
@@ -308,9 +309,8 @@ curl -s "http://pi.hole/api/cluster/status?sid=${SID}" | jq .
 
 The answer carries this node's own view and its view of every peer: who is reachable, who serves
 DHCP, who holds the virtual IP address, how far apart the clocks are, and the fingerprints the nodes
-compare to decide who has to catch whom up. Every node also publishes which of the others it reaches,
-so the web interface can draw the links as they are rather than as this node happens to see them -
-every node polls every other one, and a link only one end can use shows up as such.
+compare to decide who has to catch whom up. Every node also publishes which of the others it
+reaches: every node polls every other one, so a link only one end can use shows up as such.
 
 Each node reports its FTL version, and the branch it was built from when that is not `master`. A
 member whose FTL does not know the cluster endpoints at all is reported as too old for clustering
@@ -481,8 +481,9 @@ Two cases are worth knowing about:
   is the answer for a proxy that is meant to be there.
 - **Joining is the one connection none of this covers**, because a node that is not a member yet
   holds no secret. The password and the cluster secret cross it, so a join needs the pin out of the
-  other node's HA cluster page - the connection is then refused unless that node presents exactly
-  that key - or `cluster.tls.ca`. With neither, it is refused before anything is sent.
+  other node's **Settings > Cluster** page - the connection is then refused unless that node
+  presents exactly that key - or `cluster.tls.ca`. With neither, it is refused before anything is
+  sent.
 
 `cluster.tls.ca` is for people who run their own CA: point it at the bundle and the chain is verified
 as well. With Pi-hole's own certificates it stays empty.
@@ -519,9 +520,9 @@ This setting is not synchronized - each node decides for itself what it accepts,
 off on one node keeps that node's password local without changing the others. Because of that, the
 credentials are fingerprinted apart from the rest of the configuration: they can only ever come into
 step between two nodes that both accept them, so folding them into the one figure the nodes compare
-would have a node that opted out reported as differing from the cluster for good. The HA cluster
-page compares them only where both ends say they accept them, and says *credentials differ* rather
-than the plain *differs* when that is the only difference left.
+would have a node that opted out reported as differing from the cluster for good. The cluster page
+compares them only where both ends say they accept them, and shows *passwords differ* apart from
+*settings differ*.
 
 !!! warning
     Credentials only travel while *every* entry in `cluster.members` is an `https://` one, whatever
@@ -635,8 +636,8 @@ settings it knows.
 
 What it does not do is call them identical. The fingerprint the nodes compare covers the *names* of
 the settings as well as their values, and two versions do not define quite the same set - so nodes
-on different versions show as differing on the HA cluster page for as long as that lasts, with the
-versions named next to the difference. Nothing is stuck and nothing is being retried in a loop;
+on different versions show *settings differ* on the cluster page for as long as that lasts, with a
+note that they run different versions. Nothing is stuck and nothing is being retried in a loop;
 there is simply no answer that would make two different sets of settings identical. It resolves when
 they are on the same version.
 
