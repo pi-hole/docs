@@ -106,6 +106,29 @@ ip6tables -I INPUT -p udp -m udp --sport 546:547 --dport 546:547 -j ACCEPT
 ip6tables -I INPUT -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
 ```
 
+### nftables
+
+`nftables` is the successor to IPTables and is the default on recent distributions. A single `inet` table covers both IPv4 and IPv6, so the rules are listed together.
+
+These rules are added to a table of their own. Do not add them to `table ip filter`, which may already be managed by another tool: both `iptables-nft` and Docker use it. The chain is created with `policy accept`, so adding it does not change how any other traffic is handled. As with the IPTables examples above, these rules let Pi-hole's services through a firewall that blocks everything else.
+
+```bash
+nft add table inet pihole
+nft add chain inet pihole input '{ type filter hook input priority filter; policy accept; }'
+nft add rule inet pihole input ct state related,established accept
+nft add rule inet pihole input ip saddr '{ 127.0.0.0/8, 192.168.0.0/16 }' tcp dport 53 accept
+nft add rule inet pihole input ip saddr '{ 127.0.0.0/8, 192.168.0.0/16 }' udp dport 53 accept
+nft add rule inet pihole input ip saddr 192.168.0.0/16 tcp dport '{ 80, 443 }' accept
+nft add rule inet pihole input udp sport 67-68 udp dport 67-68 accept
+nft add rule inet pihole input udp dport 123 accept
+nft add rule inet pihole input meta nfproto ipv6 udp sport 546-547 udp dport 546-547 accept
+```
+
+The last three rules are only needed if you use Pi-hole as a DHCP server (`67`/`68` for IPv4, `546`/`547` for IPv6) or as an NTP server (`123`).
+
+!!! info
+    `nft` does not store rules permanently, so they are lost on reboot. To keep them, add the same rules to the ruleset file your distribution loads at boot: on Debian and Ubuntu that is `/etc/nftables.conf`, loaded by `nftables.service`.
+
 ### FirewallD
 
 Using the `--permanent` argument will ensure the firewall rules persist reboots. If only IPv4 blocking is used for the Pi-hole installation, the `dhcpv6` service can be removed from the commands below. Finally `--reload` to have the new firewall configuration take effect immediately.
