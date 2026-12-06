@@ -15,13 +15,13 @@ Install them by running the following command in a terminal:
 #### Debian / Ubuntu / Raspbian
 
 ```bash
-sudo apt install git wget ca-certificates build-essential libgmp-dev m4 cmake libidn2-dev libunistring-dev libreadline-dev xxd
+sudo apt install git wget ca-certificates build-essential libgmp-dev m4 cmake libidn2-dev libunistring-dev libreadline-dev xxd zlib1g-dev
 ```
 
 #### Fedora
 
 ```bash
-sudo dnf install git wget ca-certificates gcc gmp-devel gmp-static m4 cmake libidn2-devel libunistring-devel readline-devel xxd
+sudo dnf install git wget ca-certificates gcc gmp-devel gmp-static m4 cmake libidn2-devel libunistring-devel readline-devel xxd zlib-devel
 ```
 
 ### Compile `libnettle` from source
@@ -94,6 +94,28 @@ sudo make install
 ```
 
 `nghttp2` and `nghttp3` are technically optional - without them FTL still builds and serves the web interface over HTTP/1.1 - but we install both here so the locally built binary is feature-complete and matches the official release (HTTP/1.1, HTTP/2 and, with OpenSSL 4.0, HTTP/3).
+
+### Compile `libcurl` from source
+
+FTL uses `libcurl` to talk to the other Pi-holes of a cluster. Compile and install a recent version using:
+
+```bash
+wget https://ftl.pi-hole.net/libraries/curl-8.21.0.tar.gz -O curl-8.21.0.tar.gz
+tar -xzf curl-8.21.0.tar.gz
+cd curl-8.21.0
+./configure --enable-static --disable-shared \
+    --with-openssl=/usr/local --with-nghttp2 --with-libidn2 --with-zlib \
+    --without-libpsl --without-brotli --without-zstd \
+    --disable-dict --disable-gopher --disable-imap --disable-ipfs --disable-ldap \
+    --disable-ldaps --disable-mqtt --disable-pop3 --disable-rtsp --disable-smb \
+    --disable-smtp --disable-telnet --disable-tftp --disable-websockets \
+    --disable-docs --disable-manual
+make -j $(nproc) -C lib
+sudo make -C lib install
+sudo make -C include install
+```
+
+This builds `libcurl` against the OpenSSL and `nghttp2` from above. The `--disable-*` options leave out the protocols FTL does not use, and only the library and its headers are installed, not the `curl` command-line tool. `libcurl` is optional, too: without it, FTL builds without cluster support.
 
 ### Get the source
 
