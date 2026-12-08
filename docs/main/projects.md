@@ -1,14 +1,13 @@
 ---
 title: Community Projects
 description: Things built with Pi-hole
-last_updated: Sun Dec 06 2026 UTC
 ---
 
 - [The Big Blocklist Collection](https://firebog.net/)
 - [Pi-Hole in the cloud](https://blog.codybunch.com/2015/07/28/Pi-Hole-in-the-cloud/)
 - [Minibian Pi-hole](https://munkjensen.net/wiki/index.php/See_my_Pi-Hole#Minibian_Pi-hole)
 - [CHiP-hole: Network-wide Ad-blocker](https://www.hackster.io/jacobsalmela/chip-hole-network-wide-ad-blocker-98e037)
-- [Splunk: Pi-hole v6 Add-on and Insights app](https://github.com/thsngnr/pihole-splunk): Collects Pi-hole v6 data through the REST API (application password) and log files, maps DNS and DHCP to the Splunk CIM, and ships dashboards. ([Add-on on Splunkbase](https://splunkbase.splunk.com/app/10390)) ([App on Splunkbase](https://splunkbase.splunk.com/app/10391))
+- [Splunk: Pi-hole v6 Add-on and Insights app](https://github.com/thsngnr/pihole-splunk): A Splunk add-on and dashboard app for Pi-hole v6. ([Add-on on Splunkbase](https://splunkbase.splunk.com/app/10390)) ([App on Splunkbase](https://splunkbase.splunk.com/app/10391))
 - [Adblocking with Pi-hole and Ubuntu 14.04 on VirtualBox](https://hbalagtas.blogspot.com/2016/02/adblocking-with-pi-hole-and-ubuntu-1404.html)
 - [Pi-hole unRAID Template](https://forums.unraid.net/topic/36810-support-spants-nodered-mqtt-dashing-couchdb/)
 - [Copernicus: Windows Tray Application](https://github.com/goldbattle/copernicus)
