@@ -18,7 +18,7 @@
   "scripts": {
     "build": "mkdocs build --clean --strict",
     "markdownlint": "markdownlint-cli2 \"**/*.md\" \"!**/node_modules/**\" \"!**/.git/**\"",
-    "linkinator": "linkinator site --recurse --silent --skip \"^(?!http://localhost)\"",
+    "linkinator": "linkinator site --recurse --silent --check-fragments --skip \"^(?!http://127[.]0[.]0[.]1[:/])\"",
     "pretest": "npm run build",
     "test": "npm run markdownlint && npm run linkinator",
     "serve": "mkdocs serve --dev-addr 0.0.0.0:8000",
