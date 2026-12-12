@@ -19,6 +19,7 @@
     "build": "mkdocs build --clean --strict",
     "markdownlint": "markdownlint-cli2 \"**/*.md\" \"!**/node_modules/**\" \"!**/.git/**\"",
     "linkinator": "linkinator site --recurse --silent --check-fragments --skip \"^(?!http://127[.]0[.]0[.]1[:/])\"",
+    "linkinator:external": "linkinator site --recurse --silent --require-https error --status-code 403:warn --status-code 429:warn --retry --retry-errors --retry-errors-count 3 --timeout 30000 --concurrency 10 --skip \"^https?://pi[.]hole([:/]|$)\"",
     "pretest": "npm run build",
     "test": "npm run markdownlint && npm run linkinator",
     "serve": "mkdocs serve --dev-addr 0.0.0.0:8000",
