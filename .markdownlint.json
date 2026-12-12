@@ -14,7 +14,7 @@
   },
   "MD013": false,
   "MD024": false,
-  "MD025": false,
+  "MD025": true,
   "MD026": false,
   "MD033": {
     "allowed_elements": [
