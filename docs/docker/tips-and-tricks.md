@@ -1,6 +1,6 @@
 ## Disable systemd-resolved port 53
 
-Modern releases of Ubuntu (17.10+) and Fedora (33+) include [`systemd-resolved`](http://manpages.ubuntu.com/manpages/bionic/man8/systemd-resolved.service.8.html) which is configured by default to implement a caching DNS stub resolver. This will prevent pi-hole from listening on port 53.
+Modern releases of Ubuntu (17.10+) and Fedora (33+) include [`systemd-resolved`](https://manpages.ubuntu.com/manpages/bionic/man8/systemd-resolved.service.8.html) which is configured by default to implement a caching DNS stub resolver. This will prevent pi-hole from listening on port 53.
 
 The stub resolver should be disabled with:
 
@@ -21,7 +21,7 @@ systemctl restart systemd-resolved
 ```
 
 Note that it is also possible to disable `systemd-resolved` entirely. However, this can cause problems with name resolution in VPNs ([see bug report](https://bugs.launchpad.net/network-manager/+bug/1624317)).
-It also disables the functionality of netplan since systemd-resolved is used as the default renderer ([see `man netplan`](http://manpages.ubuntu.com/manpages/bionic/man5/netplan.5.html#description)).
+It also disables the functionality of netplan since systemd-resolved is used as the default renderer ([see `man netplan`](https://manpages.ubuntu.com/manpages/bionic/man5/netplan.5.html#description)).
 If you choose to disable the service, you will need to manually set the nameservers, for example by creating a new `/etc/resolv.conf`.
 
 Users of older Ubuntu releases (circa 17.04) will need to disable `dnsmasq`.
