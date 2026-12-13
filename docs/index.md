@@ -49,10 +49,9 @@ Make no mistake: **your support is absolutely vital to help keep us innovating!*
 
 ### Donations
 
-Sending a donation using our links below is **extremely helpful** in offsetting a portion of our monthly expenses:
+Sending a donation using the link below is **extremely helpful** in offsetting a portion of our monthly expenses:
 
 - [Donate via PayPal or Stripe](https://pi-hole.net/donate/)
-- [Bitcoin, Bitcoin Cash, Ethereum, Litecoin](https://commerce.coinbase.com/checkout/dd304d04-f324-4a77-931b-0db61c77a41b)
 
 ### Alternative support
 

@@ -36,7 +36,7 @@ Built-in features include a phishing filter, this is the OpenDNS version the Pi-
 - 2620:119:35::35 (IPv6)
 - 2620:119:53::53 (IPv6)
 
-[More information on OpenDNS Home](https://use.opendns.com/) + [OpenDNS Wikipedia Page](https://en.wikipedia.org/wiki/OpenDNS)
+[More information on OpenDNS Home](https://www.opendns.com/home-internet-security/) + [OpenDNS Wikipedia Page](https://en.wikipedia.org/wiki/OpenDNS)
 
 OpenDNS also provides the OpenDNS FamilyShield (free)- option. The service blocks pornographic content, including our “Pornography,” “Tasteless,” and “Sexuality” categories, in addition to proxies and anonymizers (which can render filtering useless). It also blocks phishing and some malware.
 
@@ -45,7 +45,7 @@ OpenDNS also provides the OpenDNS FamilyShield (free)- option. The service block
 - 2620:119:35::123 (IPv6)
 - 2620:119:53::123 (IPv6)
 
-[More information on OpenDNS FamilyShield](https://www.opendns.com/setupguide/#familyshield) + [OpenDNS FamilyShield introduction Blog](https://umbrella.cisco.com/blog/introducing-familyshield-parental-controls)
+[More information on OpenDNS FamilyShield](https://www.opendns.com/setupguide/#familyshield) + [OpenDNS FamilyShield introduction Blog](https://web.archive.org/web/20230930085701/https://umbrella.cisco.com/blog/introducing-familyshield-parental-controls)
 
 ### Level3 DNS
 
