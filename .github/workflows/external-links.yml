@@ -1,0 +1,114 @@
+name: External links
+# Checks the external links of the built site once a week. The CI workflow
+# only checks internal links, so that pull requests don't fail because of
+# third-party sites. Broken links are reported in a single issue, which is
+# updated on every run and closed once all links pass again.
+
+on:
+  schedule:
+    - cron: "0 10 * * 0"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+env:
+  FORCE_COLOR: 2
+  NODE: 24
+  PYTHON_VERSION: "3.14"
+  ISSUE_TITLE: Broken external links
+
+permissions: {}
+
+jobs:
+  external-links:
+    name: Check external links
+    if: github.repository == 'pi-hole/docs'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read # to read the repository contents
+      issues: write # to open, update and close the report issue
+    steps:
+      - name: Clone repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 #v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # the git-revision-date plugin needs the full history
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 #v7.1.0
+        with:
+          python-version: "${{ env.PYTHON_VERSION }}"
+          architecture: "x64"
+          cache: pip
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce #v7.2.0
+        with:
+          node-version: "${{ env.NODE }}"
+          cache: npm
+
+      - name: Install Python dependencies
+        run: pip install -r requirements.txt
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Build site
+        run: npm run build
+
+      - name: Check links
+        run: |
+          # linkinator exits 1 when it finds broken links; the report step
+          # handles that, so only fail here if there is no usable output.
+          npm run --silent linkinator:external -- --format json > links.json || true
+          jq -e '.links | type == "array"' links.json > /dev/null
+
+      - name: Report broken links
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          broken=$(jq '[.links[] | select(.state == "BROKEN") | .url] | unique | length' links.json)
+          issue=$(gh issue list --state open --author "app/github-actions" \
+            --search "in:title \"${ISSUE_TITLE}\"" --json number,title \
+            --jq '[.[] | select(.title == env.ISSUE_TITLE)][0].number // empty')
+
+          if [ "${broken}" -eq 0 ]; then
+            echo "No broken external links."
+            if [ -n "${issue}" ]; then
+              gh issue close "${issue}" --comment "All external links pass again ([run](${RUN_URL}))."
+            fi
+            exit 0
+          fi
+
+          {
+            echo "The [weekly external link check](${RUN_URL}) found ${broken} broken link(s)."
+            echo
+            echo "| Link | Result | Found on |"
+            echo "| ---- | ------ | -------- |"
+            jq -r '
+              def page: sub("^site/?"; "/") as $p | "[\($p)](https://docs.pi-hole.net\($p))";
+              def result:
+                if .status == 0 then "no response"
+                elif (.url | startswith("http://")) and .status < 400 then "uses HTTP"
+                else "HTTP \(.status)" end;
+              [.links[] | select(.state == "BROKEN")]
+              | group_by(.url)[]
+              | (map(.parent) | unique) as $pages
+              | "| <\(.[0].url)> | \(.[0] | result) | \($pages[:3] | map(page) | join(", "))\(
+                  if ($pages | length) > 3 then " and \(($pages | length) - 3) more" else "" end) |"
+            ' links.json
+            echo
+            echo "Sites that answer 403 (often bot protection) or 429 (rate limiting) are not reported."
+            echo "This issue is updated by every run and closed automatically once all links pass."
+          } > report.md
+
+          cat report.md >> "${GITHUB_STEP_SUMMARY}"
+          if [ -n "${issue}" ]; then
+            gh issue edit "${issue}" --body-file report.md
+          else
+            gh issue create --title "${ISSUE_TITLE}" --body-file report.md
+          fi
