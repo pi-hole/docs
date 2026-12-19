@@ -86,6 +86,120 @@ Example sysconfig nmcli commands:
 - Docker's default network mode `bridge` isolates the container from the host's network. This is a more secure setting, but requires setting the Pi-hole DNS option _Interface settings_ to "Permit all origins" (Settings > DNS, shown in Expert mode), or `FTLCONF_dns_listeningMode: 'ALL'`.
 - If you're using a Red Hat based distribution with an SELinux Enforcing policy, add `:z` to line with volumes.
 
+## Docker fails to start after a host reboot
+
+When publishing container ports on a specific host IP address,
+Docker may attempt to start the container before that address
+has been assigned to the host's network interface.
+
+For example, a Compose configuration may contain the following
+port mappings (replace the example address with your host's
+actual LAN address):
+
+```yaml
+ports:
+  - "192.0.2.10:53:53/tcp"
+  - "192.0.2.10:53:53/udp"
+```
+
+If the address is not available during container startup, Docker
+may report an error similar to:
+
+```text
+failed to bind host port 192.0.2.10:53/tcp:
+cannot assign requested address
+```
+
+This differs from an `address already in use` error, which
+indicates a conflicting port binding.
+
+The failure occurs while Docker configures container networking,
+before Pi-hole itself can start. Consequently, the Pi-hole logs
+may not contain information about the failed startup attempt.
+
+A Docker restart policy such as `unless-stopped` may not recover
+a container from this type of startup failure automatically.
+See the related [Moby issue](https://github.com/moby/moby/issues/39559).
+
+### Diagnose the startup failure
+
+Check the container state and the Docker startup error:
+
+```bash
+docker inspect pihole --format '{{json .State}}'
+```
+
+Check whether the configured host address is currently assigned:
+
+```bash
+ip -4 address show
+```
+
+Check for existing DNS listeners:
+
+```bash
+sudo ss -lntup '( sport = :53 )'
+```
+
+Adjust the container name and example addresses to match your
+installation.
+
+### Recover the existing container
+
+Once the configured address is available and the required ports
+are not occupied by another service, start the existing container:
+
+```bash
+docker start pihole
+```
+
+Check the container state and recent logs:
+
+```bash
+docker inspect pihole --format '{{json .State}}'
+docker logs --tail 50 pihole
+```
+
+Verify DNS resolution from a client that is intended to use
+Pi-hole. If `dig` is available, test both UDP and TCP:
+
+```bash
+dig @192.0.2.10 example.org A +time=3 +tries=1
+dig @192.0.2.10 example.org A +tcp +time=3 +tries=1
+```
+
+Replace `192.0.2.10` with the actual Pi-hole address. Confirm
+that the responses contain the expected records.
+
+Starting an existing container does not require recreating it
+or removing its persistent data.
+
+### Reduce the risk of recurrence
+
+- Ensure that the configured host address is stable and available
+  when Docker starts.
+- On systemd-based hosts, verify that the appropriate network
+  readiness service is configured. A reached `network-online.target`
+  does not necessarily guarantee that a particular address
+  has been assigned.
+- Consider a host-level recovery mechanism that checks the
+  required address before starting a failed container.
+  Such a mechanism should respect intentional container stops
+  and planned maintenance.
+- Monitor DNS resolution independently of container running
+  status. A running container does not by itself establish
+  that DNS queries succeed.
+
+Avoid changing the port bindings to all host interfaces solely
+to work around this error without considering which networks
+can reach the DNS service.
+
+If other services depend on Pi-hole for DNS, consider the impact
+of a temporary Pi-hole outage. An independent redundant resolver
+can improve availability. However, using an unfiltered public
+resolver may bypass Pi-hole filtering and may not resolve local
+DNS records.
+
 ## Note on Watchtower
 
 We have noticed that a lot of people use Watchtower to keep their Pi-hole containers up to date. For the same reason we don't provide an auto-update feature on a bare metal install, you _should not_ have a system automatically update your Pi-hole container. Especially unattended. As much as we try to ensure nothing will go wrong, sometimes things do go wrong - and you need to set aside time to _manually_ pull and update to the version of the container you wish to run. The upgrade process should be along the lines of:
