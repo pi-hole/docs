@@ -48,6 +48,7 @@ of a second, and any node can be the one that is down.
     in - does not count as an edit: the node it was made on replaces it with the cluster's group
     management and says so, in the log and as a Pi-hole diagnosis message. `pihole -g` putting its
     new database in place is not such a change.
+
 - **The membership.** The list of nodes is itself a synchronized setting, so adding a node is one
   edit on one machine rather than one edit per machine.
 - **The credentials**, if you let it. The web interface password, the application passwords and the
