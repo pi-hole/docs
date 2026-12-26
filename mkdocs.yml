@@ -143,6 +143,10 @@ nav:
     - 'Privacy levels': ftldns/privacylevels.md
     - 'dnsmasq warnings': ftldns/dnsmasq_warn.md
     - 'Webserver': ftldns/webserver.md
+    - 'Clustering':
+        - 'Clustering': ftldns/cluster/index.md
+        - 'Setting up by hand': ftldns/cluster/setup.md
+        - 'How it works': ftldns/cluster/how-it-works.md
     - 'Advanced':
         - 'Install from source': ftldns/compile.md
         - 'Signals': 'ftldns/signals.md'
