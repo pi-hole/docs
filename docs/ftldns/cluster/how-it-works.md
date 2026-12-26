@@ -136,6 +136,10 @@ own lease database. Both are visible in the cluster status; neither will stand d
 DHCP server, either switch `cluster.dhcp.failover` on everywhere or switch `dhcp.active` off on the
 nodes that should not serve.
 
+!!! info "File system for `/etc/pihole`"
+    The cluster uses extended file attributes in `/etc/pihole`. They work on ext4, Btrfs and XFS,
+    but not on FAT, exFAT and some network shares.
+
 ---
 
 ### How the nodes recognize each other's certificates
