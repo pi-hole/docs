@@ -5,10 +5,10 @@ whole household has no DNS. The usual answer is to run a second one and hand out
 DHCP, which works but leaves you maintaining two Pi-holes by hand - every blocklist, every local DNS
 record and every setting has to be entered twice, and the two drift apart.
 
-Clustering removes that. Two or more Pi-holes keep their configuration and their group management in
-step, watch each other, and take DHCP over when one of them stops answering. There is no primary and
-no secondary: every node is equal, a change made on any of them reaches the others within a fraction
-of a second, and any node can be the one that is down.
+Two or more Pi-holes can keep their configuration and group management in step, watch each other
+and take over DHCP when one stops answering. You can make changes on any node, even if you
+[prefer one node](setup.md#choosing-a-preferred-node) to serve DHCP or hold the virtual IP address
+that clients use for DNS.
 
 ---
 
@@ -74,9 +74,10 @@ And what it deliberately does *not*:
 - **Anything that is an instruction rather than a setting.** `misc.dnsmasq_lines`,
   `misc.etc_dnsmasq_d` and `webserver.advancedOpts` are handed to dnsmasq and to the webserver as
   written, so a node able to set them on its peers would be a node able to run commands on them.
-- **The cluster's own settings**, so that no node can repoint another one at a different cluster or
-  switch off its guards. Two of them are the exception, and both have to be the same everywhere to
-  mean anything: the member list, and the virtual IP address.
+- **Local cluster settings.** Each node has its own name, priority, polling interval, TLS trust
+  settings, credential synchronization switch, DHCP failover switch and network interface.
+  The cluster synchronizes the member list, the virtual IP address and the three election
+  switches (`cluster.preempt`, `cluster.loadAware` and `cluster.avoidGravity`).
 - **Anything pinned through the environment.** A setting given as an `FTLCONF_` variable, the way
   the Docker image takes its configuration, cannot be changed by anybody - not by you through the
   web interface and not by a peer. A node that pins one is a node the cluster can never bring into
@@ -193,6 +194,10 @@ The answer carries this node's own view and its view of every peer: who is reach
 DHCP, who holds the virtual IP address, how far apart the clocks are, and the fingerprints the nodes
 compare to decide who has to catch whom up. Every node also publishes which of the others it
 reaches: every node polls every other one, so a link only one end can use shows up as such.
+
+To see why a node handed over the address, check
+[its election status](how-it-works.md#checking-the-election-status). A node can still answer DNS
+on its own address while a peer holds the virtual IP.
 
 Each node reports its FTL version, and the branch it was built from when that is not `master`. A
 member whose FTL does not know the cluster endpoints at all is reported as too old for clustering

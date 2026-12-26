@@ -1,16 +1,27 @@
+### Choosing a node
+
+When the virtual IP address (VIP) or DHCP needs a new owner, each node ranks the eligible
+candidates independently. The highest `cluster.priority` wins. Equal priorities are settled by
+the lowest node identity in `/etc/pihole/cluster.state`. Names can collide, and the order of
+`cluster.members` makes no difference. See [setting a preference](setup.md#choosing-a-preferred-node)
+for an example.
+
+The current owner normally keeps serving. With `cluster.preempt` enabled, a node with a strictly
+higher priority can reclaim the role. Before voluntarily handing over, the owner must reach the
+winning candidate directly for at least three consecutive polls and confirm that it knows the
+owner, has quorum, has recently completed a cluster round and can take over the service.
+Information relayed through a third node alone cannot trigger a voluntary handover.
+
+Upgrade all nodes before using these settings. While a responding member lacks support or the
+nodes disagree on any of the three election switches, FTL uses the original identity-based
+rules and keeps the VIP with DHCP failover. Priorities can differ between nodes.
+
 ### DHCP failover
 
 With `cluster.dhcp.failover` enabled, one node runs the DHCP server and the others keep theirs
-switched off until they are needed. Where none serves yet, or two do, which one is decided by the
-node identities in `cluster.state`: the reachable node with the lowest one serves. That is arbitrary
-but stable, and every node reaches the same answer on its own - there is no coordinator to ask, and
-nothing to configure. After that the node that serves keeps it, also when a node with a lower
-identity joins or comes back: moving DHCP costs a restart on both nodes, so there is no failback. A
-node is in the running only while it is reachable, has failover switched on itself, and could
-actually serve.
-
-Never by name: two Pi-holes imaged from the same card are both `raspberrypi`, and a comparison
-neither of them wins is two DHCP servers on one network.
+switched off until needed. Only reachable nodes with failover enabled and the ability to serve
+DHCP participate. Moving DHCP costs a restart on both nodes. The DNS load and gravity settings
+leave DHCP ownership alone.
 
 Imaging a card copies `cluster.state` too, so both machines then carry one identity. The cluster
 notices - each running Pi-hole publishes a token it made up at startup, and two members answering with
@@ -26,11 +37,10 @@ seconds without one. A node that could not actually start a DHCP server - no lea
 gateway, a read-only configuration - says so to its peers rather than being elected and then
 failing.
 
-Which machine that turns out to be is not something you choose, and does not need to be. Unplug the
-one that is serving and the next takes over by itself. Plug it back in and it stays a standby: a
-node starting up holds back a `dhcp.active` still set in its `pihole.toml` until its first round
-has asked the others, and then finds the stand-in serving. That hold-back is in the running
-configuration only: `pihole.toml` keeps the value until the cluster switches DHCP on or off there.
+If you unplug the serving node, another takes over automatically. By default, the returning
+node stays on standby. At startup, FTL checks whether another node is serving before it honors
+`dhcp.active` in `pihole.toml`. This check only affects the running configuration. The file keeps
+its value until the cluster switches DHCP on or off there.
 A plain restart or a reboot of the serving node goes through it as well, and so costs about one
 round without DHCP and a second restart. Only a restart FTL does by itself - one a changed setting
 asks for, say - keeps `dhcp.active` as it is, as nobody takes over in the few seconds that takes.
@@ -87,9 +97,10 @@ on that merged view, so a node with one bad link reaches the same answer as ever
 starting a server of its own. With three nodes it takes at least three broken directions before the
 cluster can no longer agree, and at that point it is a partition in all but name.
 
-It repairs itself when the nodes can see each other again: the higher identity gives DHCP back and
-releases the address within a few rounds, and the configuration and group management reconcile by
-timestamp as they would after any outage. What does not repair itself is any address handed out
+When the nodes can see each other again, FTL resolves conflicts separately for each role.
+If two nodes serve DHCP, the one with the lower identity keeps serving. The same rule applies
+if two nodes hold the VIP. Configuration and group management reconcile by timestamp as they
+would after any outage. What does not repair itself is any address handed out
 twice while the two halves were apart, so a DHCP lease time short enough to turn those over is worth
 having.
 
@@ -226,15 +237,23 @@ waiting for their ARP entry to expire. The holder repeats that every round for a
 the address, three times a round while another node says it holds it too and for a round after: a
 client sends to whichever holder it heard from last.
 
-With `cluster.dhcp.failover` on, the address is on the node serving DHCP. Without it, the node holding
-the address keeps it, and a node that comes back does not take it back: moving it gains nothing and
-costs the clients a moment without an answer. Where nobody holds it, the node with the lowest
-identity takes it. Where two do, after the two halves of a split cluster see each other again, the
-lower identity keeps it.
+With `cluster.dhcp.failover` on, the address normally follows the DHCP server. Enabling
+`cluster.loadAware` or `cluster.avoidGravity` lets FTL elect the VIP holder independently.
+Both switches allow a voluntary DNS handover even with `cluster.preempt` off. Clients that use
+the VIP follow it. Each node continues answering queries sent to its own address.
 
-A restart FTL does by itself - one a changed setting asks for, say - leaves the address where it is,
-so the clients do not lose it for the length of the restart. It is given up only when that restart
-hands DHCP to another node, when clustering is switched off, or when `cluster.vip.address` changed.
+When ranking VIP candidates, FTL first favors nodes that are not running gravity if
+`cluster.avoidGravity` is on, then nodes that are not overloaded if `cluster.loadAware` is on.
+[Priority and node identity](#choosing-a-node) break the remaining ties. If two nodes hold the
+address after a network split, the lower identity keeps it.
+
+A voluntary handover requires a confirmed successor configured for the same VIP. The holder
+keeps answering if the winning peer cannot take over. After releasing the address, the holder
+sends the successor a signed notice to start its usual takeover checks early. Clients may see
+a brief interruption while the address moves.
+
+An internal FTL restart normally leaves the address in place. Switching off clustering or
+changing `cluster.vip.address` releases the old address.
 Setting `cluster.vip.interface` to another interface moves it there within a round.
 
 Pick an address the network is not using and that the DHCP server would not hand out. The web
@@ -284,6 +303,78 @@ and is the better answer either way.
     certificate for the name you use, avoids that. `webserver.domain` stays on each node, so set it
     on every node to the name the proxy sends - a node without a password answers an unknown name
     with *403 Access denied*.
+
+#### When FTL considers a node overloaded
+
+With `cluster.loadAware` enabled, FTL checks the host and times a local DNS lookup once per
+cluster round. **Both slow DNS and high resource usage must persist for at least 60 seconds.**
+Each sample needs a DNS response time of at least 20 ms and at least one host reading in the
+busy range. A busy CPU alone cannot trigger a handover.
+
+| Measurement | Busy | Recovered |
+| --- | ---: | ---: |
+| Local DNS response time | >= 20 ms | < 10 ms |
+| One-minute load average divided by CPU count | >= 1.5 | < 1.0 |
+| CPU pressure | >= 25% | < 15% |
+| Memory pressure | >= 10% | < 5% |
+| I/O pressure | >= 20% | < 10% |
+
+For example, a four-core machine with a load average of 8 has a load per CPU of 2. A local
+answer in 2 ms leaves its priority unchanged. If answers take 35 ms and the load stays that
+high for a minute, FTL lowers its effective DNS priority to zero. A healthy peer can then take
+over even if its configured priority is lower.
+
+FTL asks for the IPv4 address of `pi.hole` on `127.0.0.1` using the configured DNS port.
+This measures local service without waiting for an upstream resolver. After the first successful
+probe, a timeout counts as 250 ms. Before that, a timeout gives no reading. Where Linux exposes
+pressure stall information in `/proc/pressure/{cpu,memory,io}`, FTL reads `some avg10`, the
+percentage of time over ten seconds that at least one task was waiting for that resource.
+
+**Recovery takes at least five minutes.** Every sample must include a local answer under 10 ms
+and at least one host reading. All available host readings must be in the recovered range.
+For example, a 15 ms answer neither triggers overload nor counts toward recovery.
+If the DNS reading or all four host readings are missing, FTL cannot establish either condition.
+
+- Both transitions require at least three consecutive qualifying samples. A sample that fails
+  the relevant criteria or a gap longer than three polling intervals resets the timer.
+  `cluster.interval` defaults to ten seconds. Longer intervals can delay either transition.
+- A voluntary move requires the winning peer to meet the recovery thresholds for three
+  consecutive direct polls and to be free of any overload demotion. If all nodes are busy,
+  the holder keeps the address.
+- After taking the VIP from a previously observed holder, the new holder waits ten minutes
+  before yielding to load or preemption. This prevents the traffic itself from moving the VIP
+  back and forth. Failure handling and gravity avoidance still apply during this cooldown.
+- Recovery restores the configured priority. A recovered node can reclaim the VIP from a
+  healthy peer only if preemption is enabled and its priority is higher.
+
+The thresholds and time windows are fixed in FTL. The configured priority stays unchanged.
+
+#### DNS during a gravity update
+
+Gravity builds the new database in the background while FTL uses the existing one. Moving the
+VIP can take longer than the final list reload. Leave `cluster.avoidGravity` at its default of
+`false` to avoid moving the address for every observed update. With `cluster.loadAware` on,
+sustained slow DNS under pressure can still trigger a handover during an update.
+
+Enable `cluster.avoidGravity` to let a node running gravity yield the VIP to a confirmed peer
+without waiting for a minute of overload. The peer must be outside a gravity run and answer the
+local DNS probe in under 250 ms. If load detection is also enabled, the stricter recovery
+thresholds apply. A node with no suitable successor keeps answering. An update that starts and
+finishes between polls can go unnoticed.
+
+#### Checking the election status
+
+In `GET /api/cluster/status`, inspect `cluster.node.election` for the local node and
+`cluster.peers[].election` for its peers. Compare `priority` with `effective_priority`.
+The flags `overloaded` and `gravity` explain a temporary demotion, and `cooldown` tells you
+whether load-driven handover and automatic failback are on hold.
+
+Check `dns_ms`, `load_per_cpu`, `cpu_pressure`, `memory_pressure` and `io_pressure` against
+the table above. A `null` measurement is disabled or unavailable. The `healthy` flag reports
+the result of the latest local DNS and load checks. A node must still pass the other
+handover checks. With both monitoring switches off, `healthy` is false even on a working
+resolver. Use `node.vip.held` and
+`node.dhcp.active` under `cluster` to see which services the node actually provides.
 
 ---
 
@@ -385,6 +476,10 @@ altogether: they need the web interface password over an encrypted connection.
 | `cluster.enabled` | `false` | Is this Pi-hole part of a cluster? On its own this changes nothing on the machine - the features below are separate switches |
 | `cluster.name` | hostname | How this node calls itself in logs and to its peers |
 | `cluster.members` | `[]` | The web interface URLs of all nodes, this one included, at most eight |
+| `cluster.priority` | `100` | Local preference for DNS and DHCP, from 0 to 65535. Higher values win. |
+| `cluster.preempt` | `false` | Allow a higher-priority node to reclaim a role. Synchronized. |
+| `cluster.loadAware` | `false` | Let an overloaded node yield the VIP independently of DHCP. Synchronized. |
+| `cluster.avoidGravity` | `false` | Let a node running gravity yield the VIP independently of DHCP. Synchronized. |
 | `cluster.interval` | `10` | Seconds between rounds. Also how long a peer may take to answer: a fifth of it, and never under two seconds |
 | `cluster.tls.ca` | `""` | A CA bundle of your own. Empty means the peers are identified by their public keys, and joining needs the other node's fingerprint |
 | `cluster.sync.credentials` | `true` | Let the passwords and the two-factor secret travel with the rest. Only ever while every member is an `https://` one |

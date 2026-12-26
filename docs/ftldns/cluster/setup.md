@@ -62,9 +62,8 @@ secret problem on a machine whose configuration looks perfectly correct. Check
 Writing the setting back is not enough on its own: the cluster thread only starts when FTL does, so
 a node that came up without one of them needs restarting once the value is in place.
 
-That is the whole of it. There is nothing to number and nothing to rank: which node serves DHCP and
-holds the virtual IP address follows from the node identities, and every node works it out for
-itself.
+The defaults give every node the same priority. You can also
+[choose a preferred node](#choosing-a-preferred-node).
 
 A cluster holds at most eight nodes. Every node polls every other one, so what a round costs the
 network grows with the square of the size, and FTL keeps room for that many - a longer list is
@@ -117,6 +116,34 @@ pihole-FTL --config cluster.vip.address 192.168.0.9
 statement about that machine and its network. `cluster.vip.interface` is per machine too, and can
 almost always be left alone: with nothing set, FTL uses the interface holding the route to the
 default gateway.
+
+#### Choosing a preferred node
+
+Suppose you want a bare-metal server to handle DNS and two Raspberry Pis to take over if it
+goes down. Set `cluster.vip.address` as shown above and give clients that address for DNS.
+Queries sent to an individual node's address always go to that node.
+
+Set `cluster.priority` **on each node**. Higher values win when a role is vacant. For example,
+leave the server at the default of `100`, run the following command on the first Raspberry Pi
+and use `10` on the second.
+
+``` bash
+pihole-FTL --config cluster.priority 50
+```
+
+By default, the Raspberry Pi that took over keeps serving when the server returns. To let the
+server reclaim the role and let a busy DNS server step aside, run these commands **once on any
+node**. Both settings are synchronized.
+
+``` bash
+pihole-FTL --config cluster.preempt true
+pihole-FTL --config cluster.loadAware true
+```
+
+Preemption also applies to DHCP failover. Moving DHCP restarts FTL on both nodes.
+[Load detection](how-it-works.md#when-ftl-considers-a-node-overloaded) moves only the virtual IP.
+Leave `cluster.avoidGravity` off unless you want a gravity run alone to trigger a
+[DNS handover](how-it-works.md#dns-during-a-gravity-update).
 
 ---
 
