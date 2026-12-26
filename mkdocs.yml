@@ -133,6 +133,7 @@ nav:
     - 'Pi-hole API': api/index.md
     - 'Authentication': api/auth.md
     - 'TLS/SSL': api/tls.md
+    - 'AI assistants (MCP)': api/mcp.md
   - 'FTLDNS':
     - 'FTLDNS': ftldns/index.md
     - 'Configuration': ftldns/configfile.md
