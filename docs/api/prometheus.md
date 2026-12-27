@@ -78,7 +78,7 @@ The token is active immediately, a running `pihole-FTL` picks up the change with
     FTL stores only the hash, so the raw token cannot be retrieved later. Store it in a safe place right away. Generating a new token replaces the stored hash and thereby immediately invalidates the previous token.
 <!-- markdownlint-enable code-block-style -->
 
-Both ways write the new hash to `/etc/pihole/pihole.toml` automatically. If your configuration is in read-only mode (`misc.readOnly = true`), the CLI refuses the change altogether, while the API still returns a working token that is, however, silently lost on the next restart of `pihole-FTL`.
+Both ways write the new hash to `/etc/pihole/pihole.toml` automatically. In read-only mode (`misc.readOnly = true`), both refuse to create a token. The API also refuses app sessions without `webserver.api.app_sudo`.
 
 ## Scraping the endpoint
 
