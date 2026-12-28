@@ -1,0 +1,11 @@
+{# Release/development switch, shown in the header by `extra.alternate` #}
+{% set path = page.url if page and page.url else "" %}
+<nav class="docs-switch" aria-label="Documentation version">
+  {% if config.extra.development %}
+    <a href="{{ config.extra.release_url }}{{ path }}">Release</a>
+    <span class="docs-dev" aria-current="true">Dev<span>elopment</span></span>
+  {% else %}
+    <span aria-current="true">Release</span>
+    <a href="{{ config.extra.development_url }}{{ path }}">Dev<span>elopment</span></a>
+  {% endif %}
+</nav>

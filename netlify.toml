@@ -9,3 +9,8 @@ command = "mkdocs build --clean --strict"
     CI = "true"
     DISABLE_OPENCOLLECTIVE = "true"
     OPENCOLLECTIVE_HIDE = "true"
+
+[context.development.environment]
+    DOCS_DEVELOPMENT = "true"
+    DOCS_SITE_URL = "https://development--pihole-docs.netlify.app/"
+    DOCS_EDIT_URI = "../docs/blob/development/docs/"

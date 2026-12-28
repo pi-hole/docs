@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+
+{% block extrahead %}
+  {% if config.extra.development %}
+    <meta name="robots" content="noindex">
+  {% endif %}
+{% endblock %}
+
+{% block hero %}
+  {% if config.extra.development %}
+    <aside class="docs-notice">
+      <span class="md-icon" aria-hidden="true">{% include ".icons/material/flask-outline.svg" %}</span>
+      <span><strong>Development docs</strong> Unreleased features are subject to change.</span>
+    </aside>
+  {% endif %}
+{% endblock %}
+
+{% block scripts %}
+  {{ super() }}
+  <script>
+    // The header stays across page changes, so keep the switch on the current page and section
+    location$.subscribe(function (url) {
+      var link = document.querySelector(".docs-switch a")
+      link.pathname = url.pathname
+      link.hash = url.hash
+    })
+  </script>
+{% endblock %}

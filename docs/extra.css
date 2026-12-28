@@ -38,3 +38,103 @@
     --table-foreground: #a3acdf; /* table header (text) */
     --table-background: #272e53; /* table header backgrounds */
 }
+
+/* Release/development switch */
+.docs-switch {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    padding: .1rem;
+    margin: 0 .4rem;
+    border-radius: .35rem;
+    color: #fff;
+    background: #354398;
+    font-size: .68rem;
+    font-weight: 700;
+    line-height: 1.5rem;
+}
+
+.docs-switch > * {
+    padding: 0 .5rem;
+    border-radius: .25rem;
+}
+
+.docs-switch a:hover {
+    background: #ffffff20;
+}
+
+.docs-switch a:focus-visible {
+    outline: 2px solid currentcolor;
+}
+
+.docs-switch [aria-current] {
+    background: #ffffff35;
+}
+
+.docs-switch .docs-dev {
+    color: #593702;
+    background: #ffda84;
+}
+
+.docs-notice {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .4rem;
+    padding: .3rem .8rem;
+    color: #694300;
+    background: #fff5d8;
+    font-size: .7rem;
+    line-height: 1.4;
+}
+
+.docs-notice strong {
+    margin-right: .4rem;
+}
+
+.docs-notice svg {
+    display: block;
+    width: .9rem;
+}
+
+[data-md-color-scheme="slate"] .docs-notice {
+    color: #ffda84;
+    background: #382f20;
+}
+
+/* Let "documentation" wrap out of view when only "Pi-hole" fits */
+.md-header__topic:first-child .md-ellipsis {
+    max-height: 2.4rem;
+    white-space: normal;
+}
+
+@media (max-width: 37em) {
+    .docs-switch > * {
+        padding: 0 .35rem;
+    }
+
+    /* Shorten "Development" to "Dev" */
+    .docs-switch > * > span {
+        font-size: 0;
+        line-height: 0;
+    }
+
+    .docs-notice strong {
+        display: block;
+    }
+
+    .md-header__button {
+        margin-inline: .04rem;
+    }
+
+    .md-header__title {
+        margin: 0;
+    }
+}
+
+@media (max-width: 22em) {
+    /* Too narrow for "Pi-hole" next to the switch */
+    .md-header__topic:first-child {
+        visibility: hidden;
+    }
+}
