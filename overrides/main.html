@@ -18,11 +18,15 @@
 {% block scripts %}
   {{ super() }}
   <script>
-    // The header stays across page changes, so keep the switch on the current page and section
-    location$.subscribe(function (url) {
+    function updateDocsSwitch(url) {
       var link = document.querySelector(".docs-switch a")
       link.pathname = url.pathname
       link.hash = url.hash
-    })
+    }
+
+    // Material only emits subsequent navigations. Include the initial section
+    // and the requested path when serving the shared 404 page.
+    updateDocsSwitch(location)
+    location$.subscribe(updateDocsSwitch)
   </script>
 {% endblock %}
