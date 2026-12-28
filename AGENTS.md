@@ -25,18 +25,18 @@ The Pi-hole documentation, published at [docs.pi-hole.net](https://docs.pi-hole.
 
 ## PR instructions
 
-- **This repository uses `master` as its default branch**; it holds the docs of the latest release. Docs for unreleased features target `development`, which is published at <https://development--pihole-docs.netlify.app/> and merged into `master` on release day.
+- Base all work on the `development` branch; pull requests target `development`, as in the other Pi-hole repositories. It is published at <https://development--pihole-docs.netlify.app/> and merged into `master`, the docs of the latest release, on release day.
 - Read the [contributors guide](https://docs.pi-hole.net/guides/github/contributing/)
 - Every commit must be signed off (DCO): use `git commit -s`.
 - Run `npm test` before committing.
 - Use Unix line endings (LF).
-- Documentation on `master` should describe released Pi-hole behavior.
+- Docs for unreleased features are fine on `development`; they reach `master` with the release.
 - The correct project spelling is "Pi-hole" (capital P, lowercase h, hyphen). Use it consistently.
 
 ## Common pitfalls
 
 - Adding a page without adding it to `nav` in `mkdocs.yml`, which fails the strict build.
 - Editing `docs/ftldns/configfile.md` file. This file should not be changed. It is updated by an automated FTL PR, or every FTL release.
-- Documenting behavior from the `development` branches of other repos on `master`.
+- Opening a pull request against `master` instead of `development`.
 - Forgetting the DCO sign-off on commits.
 - Markdown that passes a casual preview but fails markdownlint.
