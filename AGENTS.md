@@ -25,7 +25,7 @@ The Pi-hole documentation, published at [docs.pi-hole.net](https://docs.pi-hole.
 
 ## PR instructions
 
-- Base all work on the `development` branch; pull requests target `development`, as in the other Pi-hole repositories. It is published at <https://development--pihole-docs.netlify.app/> and merged into `master`, the docs of the latest release, on release day.
+- Base all work on the `development` branch; pull requests target `development`, as in the other Pi-hole repositories. It is published at <https://dev-docs.pi-hole.net/> and merged into `master`, the docs of the latest release, on release day.
 - Read the [contributors guide](https://docs.pi-hole.net/guides/github/contributing/)
 - Every commit must be signed off (DCO): use `git commit -s`.
 - Run `npm test` before committing.
