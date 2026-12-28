@@ -6,7 +6,7 @@ updates:
       interval: weekly
       day: saturday
       time: "10:00"
-    target-branch: master
+    target-branch: development
     open-pull-requests-limit: 10
     versioning-strategy: increase
     groups:
@@ -21,7 +21,7 @@ updates:
       interval: weekly
       day: saturday
       time: "10:00"
-    target-branch: master
+    target-branch: development
     open-pull-requests-limit: 10
     allow:
       - dependency-type: direct
@@ -42,7 +42,7 @@ updates:
       github_action-dependencies:
         patterns:
           - "*"
-    target-branch: master
+    target-branch: development
     cooldown:
       default-days: 7
   - package-ecosystem: "docker"
@@ -51,6 +51,6 @@ updates:
       interval: "weekly"
       day: saturday
       time: "10:00"
-    target-branch: master
+    target-branch: development
     cooldown:
       default-days: 7
