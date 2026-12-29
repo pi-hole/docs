@@ -77,6 +77,7 @@ Passwords, tokens, file paths, custom `dnsmasq` lines, log files and Teleporter 
 
 ## Good to know
 
+- Assistants see domains, lists, clients and groups in pages of 50 entries. Ask for a name or comment to find a specific entry quickly.
 - Changed or new lists become active with the next gravity update.
 - Setting an array such as `dns.upstreams` or `dns.hosts` replaces all its entries. Assistants should read the current value first.
 - Some settings restart FTL when they are changed. DNS and the API are unavailable for a moment.
@@ -86,8 +87,9 @@ Passwords, tokens, file paths, custom `dnsmasq` lines, log files and Teleporter 
 
 | Response | Reason |
 | --- | --- |
-| `401 Unauthorized` | The token is missing, wrong or has been removed |
+| `401 Unauthorized` | The token is missing or wrong |
 | `403 Forbidden` | The request comes from a web page (it has an `Origin` header). Browser-based assistants cannot connect directly |
+| `404 Not Found` | MCP is off because no token exists. Create one under **Settings -> Web interface / API** |
 | `405 Method Not Allowed` | The assistant tries to use the older SSE transport. Choose *HTTP* or *Streamable HTTP* |
 | `429 Too Many Requests` | More than 120 calls at once or 10 per second over a longer time. Nothing was executed, try again after a second |
 | Certificate error | The assistant does not trust the certificate, or the address does not match the name in it. See [TLS/SSL](tls.md) |
