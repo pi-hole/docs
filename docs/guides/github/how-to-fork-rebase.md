@@ -34,7 +34,7 @@ To rebase your commits and squash previous commits, you can use:
 git rebase -i your_topic_branch~(number of commits to combine)
 ```
 
-For more details visit [gitready.com](http://gitready.com/advanced/2009/02/10/squashing-commits-with-rebase.html)
+For more details visit [gitready.com](https://gitready.com/advanced/2009/02/10/squashing-commits-with-rebase.html)
 
 1. The following would combine the last four commits in the branch `mytopic`.
 

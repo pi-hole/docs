@@ -112,11 +112,11 @@ Character class | Equivalent | Pi-hole specific | Interpretation
 
 Note that character classes are abbreviations, they need to be used in character groups, i.e., enclosed in `[]`. As such, the equivalent of `[0-9]` would be `[[:digit:]]`, *not* `[:digit:]`. It is allowed to mix character classes with classical character groups. For example, `[a-z0-9]` is identical to `[a-z[:digit:]]`.
 
-# Advanced examples
+## Advanced examples
 
 After going through our quick tutorial, we provide some more advanced examples so you can test your knowledge.
 
-## Block domain with only numbers
+### Block domain with only numbers
 
 ```text
 ^[0-9][^a-z]+\.((com)|(edu))$
@@ -124,7 +124,7 @@ After going through our quick tutorial, we provide some more advanced examples s
 
 Blocks domains containing only numbers (no letters) and ending in `.com` or `.edu`. This blocks `555661.com`, and `456.edu`, but not `555g555.com`
 
-### Block domains without subdomains
+#### Block domains without subdomains
 
 ```text
 ^[a-z0-9]+([-]{1}[a-z0-9]+)*\.[a-z]{2,7}$
@@ -132,7 +132,7 @@ Blocks domains containing only numbers (no letters) and ending in `.com` or `.ed
 
 A domain name shall not start or end with a dash but can contain any number of them. It must be followed by a TLD (we assume a valid TLD length of two to seven characters)
 
-# Cheatsheet
+## Cheatsheet
 <!-- markdownlint-disable MD056 -->
 <!-- markdownlint-disable MD060 -->
 Expression | Meaning | Example

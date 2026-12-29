@@ -24,6 +24,21 @@ The Pi-hole[®](https://pi-hole.net/trademark-rules-and-brand-guidelines/) is a 
 - **Modern**: blocks ads over both IPv4 and IPv6
 - **Free**: open-source software which helps ensure _you_ are the sole person in control of your privacy
 
+## How Pi-hole knows what to block
+
+Pi-hole does not come with a built-in list of advertisers. It builds its own list of domains to block from **subscribed lists** (often called _adlists_): plain text files, published and maintained by others, which Pi-hole downloads and compiles into a local database. A DNS request for a domain in that database is answered with a sinkhole address instead of the real one, which is why the content never loads.
+
+During installation Pi-hole offers to subscribe you to [StevenBlack's Unified Hosts List](https://github.com/StevenBlack/hosts). You can decline it, and you can add, remove or disable lists at any time afterwards, so **how much Pi-hole blocks depends entirely on the lists you subscribe to**.
+
+A subscribed list is one of two kinds:
+
+- a **blocklist** contributes domains to block
+- an **allowlist** contributes exceptions, which override the blocklists
+
+Subscribed lists are not re-read on every request. [`pihole -g`](main/pihole-command.md#gravity) downloads them and rebuilds the database; it runs on a schedule, and whenever you ask it to. Its output reports, for each list, how many domains were parsed and whether they were added as blocked or as allowed entries, which is the quickest way to confirm that a list you just added does what you expected.
+
+Which lists apply to which clients is covered in [Group Management](group_management/index.md). How the lists and the compiled domains are stored, and which list syntaxes are supported, is covered in the [Domain Database](database/domain-database/index.md).
+
 ---
 
 ## Pi-hole is free, but powered by your support
@@ -34,10 +49,9 @@ Make no mistake: **your support is absolutely vital to help keep us innovating!*
 
 ### Donations
 
-Sending a donation using our links below is **extremely helpful** in offsetting a portion of our monthly expenses:
+Sending a donation using the link below is **extremely helpful** in offsetting a portion of our monthly expenses:
 
 - [Donate via PayPal or Stripe](https://pi-hole.net/donate/)
-- [Bitcoin, Bitcoin Cash, Ethereum, Litecoin](https://commerce.coinbase.com/checkout/dd304d04-f324-4a77-931b-0db61c77a41b)
 
 ### Alternative support
 
@@ -46,7 +60,7 @@ If you'd rather not donate (_which is okay!_), there are other ways you can help
 - [Patreon](https://patreon.com/pihole) _Become a patron for rewards_
 - [Digital Ocean](https://www.digitalocean.com/?refcode=344d234950e1) _new account credits with our affiliate link_
 - [Stickermule](https://www.stickermule.com/unlock?ref_id=9127301701&utm_medium=link&utm_source=invite) _earn a $10 credit after your first purchase_
-- [Amazon](https://www.amazon.com/exec/obidos/redirect-home/pihole09-20) _affiliate link_
+- [Amazon](https://amzn.to/4wmgYfl) _affiliate link_
 - Spreading the word about our software, and how you have benefited from it
 
 ### Contributing via GitHub

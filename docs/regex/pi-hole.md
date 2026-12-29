@@ -60,7 +60,7 @@ will not block `abc` with type `AAAA` (but everything else) for the clients assi
 ^abc$;invert
 ```
 
-will block **not** block `abc` but **everything else**.
+will **not** block `abc` but **everything else**.
 
 ## Specify reply type
 
@@ -72,7 +72,7 @@ Valid options are:
 - `;reply=nxdomain` ("no such domain" will be provided, can cause unintended side-effects)
 - `;reply=refused` (the query will be refused)
 - `;reply=none` (the query will be silently dropped)
-- `;reply=ip` (the Pi-hole's IP address if not overwritten by configuration options: `reply.blocking.IPv4`/`reply.blocking.IPv6`)
+- `;reply=ip` (the Pi-hole's IP address if not overwritten by configuration options: `dns.reply.blocking.IPv4`/`dns.reply.blocking.IPv6`, used when `dns.reply.blocking.force4`/`dns.reply.blocking.force6` is `true`)
 - `;reply=1.2.3.4` (any valid IPv4 address)
 - `;reply=fe80::1234` (any valid IPv6 address)
 
@@ -108,7 +108,7 @@ You can specify comments within your regex using the syntax
 (?#some comment here)
 ```
 
-The comment can contain any characters except for a closing parenthesis `)` (for the sole reason being the terminating element). The text in the comment is completely ignored by the regex parser and it used solely for readability purposes.
+The comment can contain any characters except for a closing parenthesis `)` (for the sole reason being the terminating element). The text in the comment is completely ignored by the regex parser and it is used solely for readability purposes.
 
 ```plain
 $ pihole-FTL regex-test "doubleclick.net" "(^|\.)doubleclick\.(?#TODO: We need to maybe support more than just .net here)net$"
