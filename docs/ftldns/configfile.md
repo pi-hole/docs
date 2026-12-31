@@ -68,6 +68,44 @@ Array of IP addresses and/or hostnames, optionally with a port (#...)
         docker-resolver
     ```
 
+### `fastRetry`
+
+Retransmission interval (in milliseconds) for unanswered upstream queries. This is
+disabled by default (0).
+
+Pi-hole forwards a query and then waits for the reply. If either the query or the
+reply is lost on the way, nothing happens until the client gives up and asks again.
+Repetitions of a query that is still in flight are attached to the running query
+instead of being forwarded again, so a client cannot recover such a loss on its own
+either - only Pi-hole can, by asking upstream once more.
+
+When enabled, the first retransmission is sent after the configured number of
+milliseconds, the interval doubles for every further attempt, and retransmissions
+stop as soon as the query is answered or has timed out. Note that DNSSEC validation
+enables retransmission independently of this setting because an unanswered query
+would otherwise stall the whole validation chain.
+
+**Allowed values are:**
+0 to disable retransmission, or an integer value between 50 and 10000
+(milliseconds)
+
+**Default value:** `0`
+
+=== "TOML"
+    ```toml
+    [dns]
+      fastRetry = 0
+    ```
+=== "CLI"
+    ```shell
+    sudo pihole-FTL --config dns.fastRetry 0
+    ```
+=== "Environment (Docker Compose)"
+    ```yaml
+    environment:
+      FTLCONF_dns_fastRetry: 0
+    ```
+
 ### `CNAMEdeepInspect`
 
 Use this option to control deep CNAME inspection. Disabling it might be beneficial
@@ -91,46 +129,6 @@ true or false
     ```yaml
     environment:
       FTLCONF_dns_CNAMEdeepInspect: true
-    ```
-
-### `blockESNI`
-
-Should `_esni.` subdomains of blocked domains also be blocked by default? Encrypted
-Server Name Indication (ESNI) is certainly a good step into the right direction to
-enhance privacy on the web. It prevents on-path observers, including ISPs, coffee
-shop owners and firewalls, from intercepting the TLS Server Name Indication (SNI)
-extension by encrypting it. This prevents the SNI from being used to determine which
-websites users are visiting.
-
-ESNI will obviously cause issues for pixelserv-tls which will be unable to generate
-matching certificates on-the-fly when it cannot read the SNI. According to the IETF
-draft (link above), we can easily restore pixelserv-tls's operation by replying
-NXDOMAIN to `_esni.` subdomains of blocked domains as this mimics a `"not configured
-for this domain"` behavior.
-
-ESNI is mostly obsolete. It was previously rolled out by Cloudflare and Firefox, but
-they, as well as almost every client and server, are now using Encrypted Client
-Hello (ECH) instead of ESNI. ECH is served via the HTTPS record on the same RRname,
-so it will automatically be blocked.
-
-**Allowed values are:**
-true or false
-
-**Default value:** `true`
-
-=== "TOML"
-    ```toml
-    [dns]
-      blockESNI = true
-    ```
-=== "CLI"
-    ```shell
-    sudo pihole-FTL --config dns.blockESNI true
-    ```
-=== "Environment (Docker Compose)"
-    ```yaml
-    environment:
-      FTLCONF_dns_blockESNI: true
     ```
 
 ### `EDNS0ECS`
@@ -212,6 +210,9 @@ true or false
 ### `analyzeOnlyAandAAAA`
 
 Should FTL analyze *only* A and AAAA queries?
+
+Queries of any other type are neither shown nor filtered then. They are answered for
+blocked domains, too.
 
 **Allowed values are:**
 true or false
@@ -588,7 +589,7 @@ for advanced users only, support for this option may be limited.
 
 ### `queryLogging`
 
-Log DNS queries and replies to pihole.log
+Log DNS queries and replies to pihole.log, or to syslog if files.log.dnsmasq is empty
 
 **Allowed values are:**
 true or false
@@ -738,6 +739,178 @@ want here.
         true,192.168.0.0/24,192.168.0.1,fritz.box
     ```
 
+### `upstreamCA`
+
+Path to a CA certificate bundle used to verify encrypted upstream servers (DoT/DoH).
+If left empty, the system default trust store is used. Only relevant when at least
+one dns.upstreams entry uses an encrypted scheme (tls://, https://, h3://, doq:// or
+quic://).
+
+**Allowed values are:**
+A path to a PEM CA bundle, or empty for the system default trust store
+
+**Default value:** `""`
+
+=== "TOML"
+    ```toml
+    [dns]
+      upstreamCA = ""
+    ```
+=== "CLI"
+    ```shell
+    sudo pihole-FTL --config dns.upstreamCA ""
+    ```
+=== "Environment (Docker Compose)"
+    ```yaml
+    environment:
+      FTLCONF_dns_upstreamCA: ''
+    ```
+
+### `doh`
+
+Enable the inbound DNS-over-HTTPS (DoH) server. When enabled, FTL answers DoH queries
+(RFC 8484: an HTTP POST with an application/dns-message body, or a GET with a
+base64url-encoded ?dns= parameter, to /dns-query) on the Pi-hole HTTPS webserver,
+letting downstream clients use this Pi-hole directly as their encrypted resolver.
+This requires a TLS-enabled webserver.port (e.g. `"443s"`) with a valid certificate,
+see config option webserver.port.
+
+**Allowed values are:**
+true or false
+
+**Default value:** `true`
+
+=== "TOML"
+    ```toml
+    [dns]
+      doh = true
+    ```
+=== "CLI"
+    ```shell
+    sudo pihole-FTL --config dns.doh true
+    ```
+=== "Environment (Docker Compose)"
+    ```yaml
+    environment:
+      FTLCONF_dns_doh: true
+    ```
+
+### `dohReverseProxy`
+
+Serve DoH to a trusted reverse proxy that terminates TLS in front of Pi-hole. The
+client-facing connection stays HTTPS; the proxy handles the encryption and forwards
+plain HTTP to Pi-hole. This requires the proxy to be listed in
+webserver.trustedProxies and to announce the client's TLS, in a PROXY protocol v2
+header (e.g., HAProxy with send-proxy-v2-ssl) or with X-Forwarded-Proto (e.g.,
+nginx, Traefik or Caddy): only such a proxy is believed, and the client address it
+announces is used to attribute the query. Any other plain HTTP request is still
+refused, so enabling this alone never exposes DNS queries in cleartext.
+
+The proxy has to connect to a webserver.port entry without the redirect flag (r), as
+a redirect port answers a request that announces its TLS in X-Forwarded-Proto with a
+redirect.
+
+**Allowed values are:**
+true or false
+
+**Default value:** `false`
+
+=== "TOML"
+    ```toml
+    [dns]
+      dohReverseProxy = false
+    ```
+=== "CLI"
+    ```shell
+    sudo pihole-FTL --config dns.dohReverseProxy false
+    ```
+=== "Environment (Docker Compose)"
+    ```yaml
+    environment:
+      FTLCONF_dns_dohReverseProxy: false
+    ```
+
+### `dot`
+
+Enable the inbound DNS-over-TLS (DoT) server on port 853. When enabled, FTL
+terminates DoT connections directly (RFC 7858) so downstream clients can use this
+Pi-hole as their encrypted resolver. Requires a valid TLS certificate (the same one
+configured for the webserver).
+
+**Allowed values are:**
+true or false
+
+**Default value:** `true`
+
+=== "TOML"
+    ```toml
+    [dns]
+      dot = true
+    ```
+=== "CLI"
+    ```shell
+    sudo pihole-FTL --config dns.dot true
+    ```
+=== "Environment (Docker Compose)"
+    ```yaml
+    environment:
+      FTLCONF_dns_dot: true
+    ```
+
+### `doq`
+
+Enable the inbound DNS-over-QUIC (DoQ) server on UDP port 853. When enabled, FTL
+terminates DoQ connections directly (RFC 9250) so downstream clients can use this
+Pi-hole as their encrypted resolver. DoQ carries DNS on QUIC streams and shares port
+number 853 with DoT without colliding (UDP vs. TCP). Requires a valid TLS
+certificate (the same one configured for the webserver) and an FTL built with QUIC
+support.
+
+**Allowed values are:**
+true or false
+
+**Default value:** `true`
+
+=== "TOML"
+    ```toml
+    [dns]
+      doq = true
+    ```
+=== "CLI"
+    ```shell
+    sudo pihole-FTL --config dns.doq true
+    ```
+=== "Environment (Docker Compose)"
+    ```yaml
+    environment:
+      FTLCONF_dns_doq: true
+    ```
+
+### `tcpLimit`
+
+How many TCP connections can be served at the same time? This also limits concurrent
+DNS-over-TLS and DNS-over-HTTPS queries.
+
+**Allowed values are:**
+A positive integer value up to 65535
+
+**Default value:** `60`
+
+=== "TOML"
+    ```toml
+    [dns]
+      tcpLimit = 60
+    ```
+=== "CLI"
+    ```shell
+    sudo pihole-FTL --config dns.tcpLimit 60
+    ```
+=== "Environment (Docker Compose)"
+    ```yaml
+    environment:
+      FTLCONF_dns_tcpLimit: 60
+    ```
+
 
 ## `[dns.domain]`
 
@@ -826,7 +999,8 @@ for new insertions over time.
 
 Setting this number too high will have an adverse effect as not only more space is
 needed, but also lookup speed gets degraded in the 10,000+ range. dnsmasq may issue
-a warning when you go beyond 10,000+ cache entries.
+a warning when you go beyond 10,000+ cache entries. With dns.dnssec enabled, the
+cache has at least 150 entries.
 
 **Allowed values are:**
 A positive integer value
@@ -950,6 +1124,9 @@ A temporary status set with a timer is kept in memory only and ends when FTL
 restarts. If the requested mode is the one this setting already holds, the setting
 is changed to the opposite mode, which applies once the timer has elapsed.
 
+The status of individual clients and groups is kept in memory as well. It has no
+effect while blocking is disabled without a timer.
+
 **Allowed values are:**
 true or false
 
@@ -980,8 +1157,7 @@ How should FTL reply to blocked queries?
 In NULL mode, which is both the default and recommended mode for Pi-hole
 FTLDNS, blocked queries will be answered with the `"unspecified address"`
 (0.0.0.0 or ::). The `"unspecified address"` is a reserved IP address specified
-by RFC 3513 - Internet Protocol Version 6 (IPv6) Addressing Architecture,
-section 2.5.2.
+by RFC 4291 - IP Version 6 Addressing Architecture, section 2.5.2.
 
 - `"IP_NODATA_AAAA"`  
 In IP-NODATA-AAAA mode, blocked queries will be answered with the local IPv4
@@ -1116,29 +1292,36 @@ true or false
 
 ### `designatedResolver`
 
-Should Pi-hole always reply with NODATA to all queries to zone resolver.arpa to
-prevent devices from bypassing Pi-hole using Discovery of Designated Resolvers?
-
-This is based on recommendations at the end of RFC 9462, section 4.
+How to answer the resolver.arpa zone, which devices use to find encrypted DNS servers
+(RFC 9462).
 
 **Allowed values are:**
-true or false
 
-**Default value:** `true`
+- `"FORWARD"`  
+Forward to upstream servers (devices may bypass Pi-hole)
+
+- `"BLOCK"`  
+Reply with an empty answer
+
+- `"SYNTHESIZE"`  
+Advertise Pi-hole's own encrypted DNS. Most devices ignore it, as Pi-hole's
+certificate has no IP address
+
+**Default value:** `"BLOCK"`
 
 === "TOML"
     ```toml
     [dns.specialDomains]
-      designatedResolver = true
+      designatedResolver = "BLOCK"
     ```
 === "CLI"
     ```shell
-    sudo pihole-FTL --config dns.specialDomains.designatedResolver true
+    sudo pihole-FTL --config dns.specialDomains.designatedResolver "BLOCK"
     ```
 === "Environment (Docker Compose)"
     ```yaml
     environment:
-      FTLCONF_dns_specialDomains_designatedResolver: true
+      FTLCONF_dns_specialDomains_designatedResolver: 'BLOCK'
     ```
 
 
@@ -1684,7 +1867,7 @@ true or false
 Enable logging for DHCP. This will log all relevant DHCP-related activity, including,
 e.g., all the options sent to DHCP clients and the tags used to determine them (if
 any). This can be useful for debugging DHCP issues. The generated output is saved to
-the file specified by files.log.dnsmasq below.
+the file specified by files.log.dnsmasq below, or sent to syslog if it is empty.
 
 **Allowed values are:**
 true or false
@@ -1987,21 +2170,21 @@ Should FTL update a real-time clock (RTC) if available?
 **Allowed values are:**
 true or false
 
-**Default value:** `false`
+**Default value:** `true`
 
 === "TOML"
     ```toml
     [ntp.sync.rtc]
-      set = false
+      set = true
     ```
 === "CLI"
     ```shell
-    sudo pihole-FTL --config ntp.sync.rtc.set false
+    sudo pihole-FTL --config ntp.sync.rtc.set true
     ```
 === "Environment (Docker Compose)"
     ```yaml
     environment:
-      FTLCONF_ntp_sync_rtc_set: false
+      FTLCONF_ntp_sync_rtc_set: true
     ```
 
 ### `device`
@@ -2052,6 +2235,446 @@ true or false
     ```yaml
     environment:
       FTLCONF_ntp_sync_rtc_utc: true
+    ```
+
+
+## `[cluster]`
+
+### `enabled`
+
+Should this Pi-hole be part of a cluster? The nodes listed in cluster.members then
+keep each other's configuration and lists in step, and each of them knows which of
+the others are reachable. The two features that change what this machine does on the
+network - DHCP failover and the virtual IP address - are switched on separately
+below.
+
+Lists travel as a whole and the most recently edited set wins, so edit them through
+the web interface or the API: a change made to gravity.db directly, with sqlite3 or
+by copying a database in, is replaced by the cluster's lists.
+
+**Allowed values are:**
+true or false
+
+**Default value:** `false`
+
+=== "TOML"
+    ```toml
+    [cluster]
+      enabled = false
+    ```
+=== "CLI"
+    ```shell
+    sudo pihole-FTL --config cluster.enabled false
+    ```
+=== "Environment (Docker Compose)"
+    ```yaml
+    environment:
+      FTLCONF_cluster_enabled: false
+    ```
+
+### `name`
+
+Name of this node inside the cluster. If left empty, the system's hostname is used.
+It is what the logs and /api/cluster/status call this node, and nothing else:
+election ties are settled by node identity, which is unique even where names collide
+
+- two Pi-holes imaged from the same card are both `"raspberrypi"`.
+
+**Allowed values are:**
+A name for this node, or an empty string to use the hostname
+
+**Default value:** `""`
+
+=== "TOML"
+    ```toml
+    [cluster]
+      name = ""
+    ```
+=== "CLI"
+    ```shell
+    sudo pihole-FTL --config cluster.name ""
+    ```
+=== "Environment (Docker Compose)"
+    ```yaml
+    environment:
+      FTLCONF_cluster_name: ''
+    ```
+
+### `members`
+
+The Pi-holes forming this cluster, as the URLs of their web interfaces - all of them,
+including this one. FTL recognizes its own entry and skips it, so the same list can
+be used on every node, and it is synchronized like any other setting: a node added
+on one of them is known to all of them shortly afterwards.
+
+At most eight nodes: every node polls every other one, so what a round costs the
+network grows with the square of the size.
+
+The nodes authenticate to each other with a shared secret rather than with
+individual passwords: FTL creates one in /etc/pihole/cluster_secret when clustering
+is enabled, and that file is copied to every other node once. A node that is already
+clustering reads it when FTL starts, so restart it after the copy.
+
+Write every node the same way and leave a default port off: `"https://192.168.0.5"`
+and `"https://192.168.0.5:443"` are polled as two nodes. A node written as an IPv6
+address has to listen on IPv6 as well, which the default webserver.port does and a
+plain `"80"` does not.
+
+The nodes have to be able to reach each other: webserver.acl on every node has to
+admit the others, and a node with misc.readOnly set takes no configuration from
+them. Upstream servers are synchronized too, so a resolver on the node itself, such
+as 127.0.0.1#5335, has to exist on every node. Pausing blocking stays on the node it
+was paused on.
+
+**Example:** `[ "https://192.168.0.5", "https://192.168.0.6" ]`
+
+**Allowed values are:**
+Array of http:// or https:// URLs, one per node of the cluster, e.g.
+`"https://192.168.0.5"`
+
+**Default value:** `[]`
+
+=== "TOML"
+    ```toml
+    [cluster]
+      members = [ "https://192.168.0.5", "https://192.168.0.6" ]
+    ```
+=== "CLI"
+    ```shell
+    sudo pihole-FTL --config cluster.members '[ "https://192.168.0.5", "https://192.168.0.6" ]'
+    ```
+=== "Environment (Docker Compose)"
+    ```yaml
+    environment:
+      FTLCONF_cluster_members: |-
+        https://192.168.0.5
+        https://192.168.0.6
+    ```
+
+### `priority`
+
+Local preference for the virtual IP and DHCP failover (0 to 65535). Higher values win
+vacancies. The lowest node ID breaks ties. Upgrade all nodes before using
+priorities.
+
+**Default value:** `100`
+
+=== "TOML"
+    ```toml
+    [cluster]
+      priority = 100
+    ```
+=== "CLI"
+    ```shell
+    sudo pihole-FTL --config cluster.priority 100
+    ```
+=== "Environment (Docker Compose)"
+    ```yaml
+    environment:
+      FTLCONF_cluster_priority: 100
+    ```
+
+### `preempt`
+
+Allow a higher-priority node to reclaim the virtual IP and DHCP after several healthy
+polls. Moving DHCP restarts both servers. This setting is synchronized.
+
+**Allowed values are:**
+true or false
+
+**Default value:** `false`
+
+=== "TOML"
+    ```toml
+    [cluster]
+      preempt = false
+    ```
+=== "CLI"
+    ```shell
+    sudo pihole-FTL --config cluster.preempt false
+    ```
+=== "Environment (Docker Compose)"
+    ```yaml
+    environment:
+      FTLCONF_cluster_preempt: false
+    ```
+
+### `loadAware`
+
+Elect the virtual IP independently of DHCP. A minute of sustained host pressure and
+slow local DNS answers lowers the node's DNS priority until five minutes of
+recovery. Only yield to a healthy peer. Allow ten minutes between voluntary moves.
+This setting is synchronized.
+
+**Allowed values are:**
+true or false
+
+**Default value:** `false`
+
+=== "TOML"
+    ```toml
+    [cluster]
+      loadAware = false
+    ```
+=== "CLI"
+    ```shell
+    sudo pihole-FTL --config cluster.loadAware false
+    ```
+=== "Environment (Docker Compose)"
+    ```yaml
+    environment:
+      FTLCONF_cluster_loadAware: false
+    ```
+
+### `avoidGravity`
+
+Move the virtual IP away from a node running gravity when another healthy node can
+answer. DHCP and DNS on individual node addresses stay available. This setting is
+synchronized.
+
+**Allowed values are:**
+true or false
+
+**Default value:** `false`
+
+=== "TOML"
+    ```toml
+    [cluster]
+      avoidGravity = false
+    ```
+=== "CLI"
+    ```shell
+    sudo pihole-FTL --config cluster.avoidGravity false
+    ```
+=== "Environment (Docker Compose)"
+    ```yaml
+    environment:
+      FTLCONF_cluster_avoidGravity: false
+    ```
+
+### `interval`
+
+How often should the peers be contacted `[seconds]`? This is also the granularity of
+DHCP failover decisions.
+
+**Allowed values are:**
+A number of seconds between 1 and 3600
+
+**Default value:** `10`
+
+=== "TOML"
+    ```toml
+    [cluster]
+      interval = 10
+    ```
+=== "CLI"
+    ```shell
+    sudo pihole-FTL --config cluster.interval 10
+    ```
+=== "Environment (Docker Compose)"
+    ```yaml
+    environment:
+      FTLCONF_cluster_interval: 10
+    ```
+
+
+## `[cluster.tls]`
+
+### `ca`
+
+Path to a certificate bundle the peers' TLS certificates are verified against. This
+is only needed when the nodes use certificates of your own: with Pi-hole's
+self-signed ones, which name a machine rather than the address a peer reaches it at,
+a chain says nothing. What identifies a peer instead is the hash of its public key,
+which it publishes in an answer signed with the shared secret - so there is nothing
+to collect and nothing to copy between the nodes.
+
+Joining is the one exception: the joining node holds no secret yet, so without a
+bundle here a join needs the fingerprint (pin) of the node being joined, which that
+node shows under Settings > Cluster.
+
+**Allowed values are:**
+A path to a PEM certificate bundle, or empty to identify the peers by their
+public keys
+
+**Default value:** `""`
+
+=== "TOML"
+    ```toml
+    [cluster.tls]
+      ca = ""
+    ```
+=== "CLI"
+    ```shell
+    sudo pihole-FTL --config cluster.tls.ca ""
+    ```
+=== "Environment (Docker Compose)"
+    ```yaml
+    environment:
+      FTLCONF_cluster_tls_ca: ''
+    ```
+
+
+## `[cluster.sync]`
+
+### `credentials`
+
+Should the web interface password travel with the rest of the configuration? With
+this enabled the nodes are interchangeable down to the password, which is what most
+people want from a cluster - a node that takes over is the same Pi-hole with the
+same login.
+
+It is worth knowing what it costs. The nodes authenticate to each other with the
+shared secret in /etc/pihole/cluster_secret, and with the password synchronized that
+file becomes as good as the password on every node: whoever holds it can set a
+password they know everywhere. With this disabled the secret can still change what
+the cluster keeps in step, but it cannot log in anywhere.
+
+The two-factor secret travels with it. A cluster that synchronized the password but
+not the second factor would be one where the second factor is skipped by opening a
+different node instead. A node that accepts a two-factor code tells the others right
+away, so the same code is refused on them a moment later, and within one
+cluster.interval on a node it could not reach at the time. The application passwords
+travel as well, and webserver.api.app_sudo stays on each node, so an application
+password can change the configuration of every node as soon as one of them allows
+it.
+
+Credentials only travel while every member is an https:// one, whatever this is set
+to: a signature keeps a peer from changing them, not from reading them. This setting
+is not synchronized - each node decides for itself what it accepts.
+
+**Allowed values are:**
+true or false
+
+**Default value:** `true`
+
+=== "TOML"
+    ```toml
+    [cluster.sync]
+      credentials = true
+    ```
+=== "CLI"
+    ```shell
+    sudo pihole-FTL --config cluster.sync.credentials true
+    ```
+=== "Environment (Docker Compose)"
+    ```yaml
+    environment:
+      FTLCONF_cluster_sync_credentials: true
+    ```
+
+
+## `[cluster.dhcp]`
+
+### `failover`
+
+Hand DHCP over to another node when this one fails? One node serves DHCP and the
+others keep their DHCP server switched off until they are needed. By default the
+current server keeps serving. See cluster.priority and cluster.preempt for choosing
+a preferred server. Only enable this when Pi-hole is your DHCP server on all cluster
+nodes.
+
+With three or more members, a node only serves DHCP while it reaches a majority of
+them, so a node cut off from the others does not start a second DHCP server. A
+cluster of three needs two of them running. A node that served DHCP when it stopped
+asks the other nodes before it serves again, so a plain restart of that node costs
+about one cluster.interval without DHCP and a second restart.
+
+The static leases in dhcp.hosts are synchronized. The other dhcp.* settings are not,
+as they describe the network of each node, so the range, router and lease time have
+to be the same on every node by hand. Serving DHCP needs the CAP_NET_ADMIN
+capability, which a container only has when it is granted.
+
+**Allowed values are:**
+true or false
+
+**Default value:** `false`
+
+=== "TOML"
+    ```toml
+    [cluster.dhcp]
+      failover = false
+    ```
+=== "CLI"
+    ```shell
+    sudo pihole-FTL --config cluster.dhcp.failover false
+    ```
+=== "Environment (Docker Compose)"
+    ```yaml
+    environment:
+      FTLCONF_cluster_dhcp_failover: false
+    ```
+
+
+## `[cluster.vip]`
+
+### `address`
+
+Virtual IP address floating between the cluster nodes. Whichever node is currently in
+charge adds this address to its interface and answers on it, so clients only ever
+need to know this one address. It is the same address on every node by definition,
+so it is synchronized like any other setting - set it once, anywhere. An IPv4
+address here is also what the DHCP server advertises as the DNS server, in place of
+the individual nodes, while cluster.dhcp.failover is on. An empty string disables
+the virtual IP.
+
+It has to be an address nothing else uses, and in particular not the address of one
+of the nodes: the node elected to hold it would take it away from the one it belongs
+to. A node that finds another machine answering for the address does not claim it,
+and with three or more members only a node that reaches a majority of them holds
+it.
+
+Placing the address needs the CAP_NET_ADMIN capability, and dns.listeningMode must
+not be BIND, as a node bound to its own addresses would not answer on the virtual
+one.
+
+**Allowed values are:**
+An unused unicast IPv4 or IPv6 address in your local network that is not the
+address of a cluster node (no loopback, multicast, broadcast or IPv6 link-local
+address), or an empty string to disable
+
+**Default value:** `""`
+
+=== "TOML"
+    ```toml
+    [cluster.vip]
+      address = ""
+    ```
+=== "CLI"
+    ```shell
+    sudo pihole-FTL --config cluster.vip.address ""
+    ```
+=== "Environment (Docker Compose)"
+    ```yaml
+    environment:
+      FTLCONF_cluster_vip_address: ''
+    ```
+
+### `interface`
+
+Interface the virtual IP address is added to. If left empty, the interface holding
+the route to the default gateway is used, which is the right answer on almost every
+machine. Unlike the address, this stays local: the same interface is called
+something else on the next node.
+
+**Allowed values are:**
+An interface name, or an empty string to use the interface of the default route
+
+**Default value:** `""`
+
+=== "TOML"
+    ```toml
+    [cluster.vip]
+      interface = ""
+    ```
+=== "CLI"
+    ```shell
+    sudo pihole-FTL --config cluster.vip.interface ""
+    ```
+=== "Environment (Docker Compose)"
+    ```yaml
+    environment:
+      FTLCONF_cluster_vip_interface: ''
     ```
 
 
@@ -2319,37 +2942,6 @@ true or false
       FTLCONF_database_useWAL: true
     ```
 
-### `forceDisk`
-
-Should FTL force the use of disk storage for the history database? By default, FTL
-uses an in-memory database for much improved performance when browsing the history
-from the dashboard. However, on systems with very limited RAM and only occasional
-usage of the web interface, it may be useful to force the use of disk storage
-instead of holding everything in memory.
-
-Note that using disk storage *will* reduce performance, especially on systems with
-slow storage media (e.g., SD cards).
-
-**Allowed values are:**
-true or false
-
-**Default value:** `false`
-
-=== "TOML"
-    ```toml
-    [database]
-      forceDisk = false
-    ```
-=== "CLI"
-    ```shell
-    sudo pihole-FTL --config database.forceDisk false
-    ```
-=== "Environment (Docker Compose)"
-    ```yaml
-    environment:
-      FTLCONF_database_forceDisk: false
-    ```
-
 
 ## `[database.network]`
 
@@ -2445,6 +3037,13 @@ list is traversed, and the last (!) match wins. IPv6 addresses may be specified 
 CIDR-form `[a:b::c]`/64. IPv4 clients are matched as IPv4 also on a dual-stack port
 (`"+80"`), and `[::ffff:a.b.c.d]` is the same entry as a.b.c.d.
 
+DNS-over-HTTPS on the webserver's HTTPS port follows dns.listeningMode instead, like
+DNS-over-TLS on port 853. A client the ACL refuses can still send DNS-over-HTTPS
+queries if dns.doh is enabled and dns.listeningMode allows it, all its other
+requests are refused. Behind a reverse proxy listed in webserver.trustedProxies, the
+ACL applies to the client the proxy announces, and DNS-over-HTTPS queries of a
+refused client are refused as well.
+
 Example 1: `"+127.0.0.1,+[::1]"` ---> deny all access, except from 127.0.0.1 and ::1
 
 Example 2: `"+192.168.0.0/16"` ---> deny all accesses, except from the 192.168.0.0/16
@@ -2496,9 +3095,9 @@ your needs. In case `"+80"` does not work for your environment, you need to use
 If the port is TLS/SSL, a letter 's' (secure) must be appended, for example,
 `"80,443s"` will open port 80 and port 443, and connections on port 443 will be
 encrypted. For non-encrypted ports, it is allowed to append letter 'r' (as in
-redirect). Redirected ports will redirect all their traffic to the first configured
-SSL port. For example, if webserver.port is `"80r,443s"`, then all HTTP traffic coming
-at port 80 will be redirected to HTTPS port 443.
+redirect). Redirected ports will redirect all their traffic to the first SSL port
+that could be bound. For example, if webserver.port is `"80r,443s"`, then all HTTP
+traffic coming at port 80 will be redirected to HTTPS port 443.
 
 When specifying 'o' (optional) behind a port, inability to use this port is not
 considered an error. For instance, specifying `"80o,8080o"` will allow the webserver
@@ -2606,7 +3205,7 @@ An array of HTTP headers
 ```toml
   [
     "X-DNS-Prefetch-Control: off",
-    "Content-Security-Policy: default-src 'none'; connect-src 'self'; font-src 'self'; frame-ancestors 'none'; img-src 'self'; manifest-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; form-action 'self'",
+    "Content-Security-Policy: default-src 'none'; connect-src 'self'; font-src 'self'; frame-ancestors 'none'; img-src 'self' data:; manifest-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; form-action 'self'",
     "X-Frame-Options: DENY",
     "X-XSS-Protection: 0",
     "X-Content-Type-Options: nosniff",
@@ -2619,7 +3218,7 @@ An array of HTTP headers
     [webserver]
       headers = [
         "X-DNS-Prefetch-Control: off",
-        "Content-Security-Policy: default-src 'none'; connect-src 'self'; font-src 'self'; frame-ancestors 'none'; img-src 'self'; manifest-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; form-action 'self'",
+        "Content-Security-Policy: default-src 'none'; connect-src 'self'; font-src 'self'; frame-ancestors 'none'; img-src 'self' data:; manifest-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; form-action 'self'",
         "X-Frame-Options: DENY",
         "X-XSS-Protection: 0",
         "X-Content-Type-Options: nosniff",
@@ -2628,14 +3227,14 @@ An array of HTTP headers
     ```
 === "CLI"
     ```shell
-    sudo pihole-FTL --config webserver.headers '["X-DNS-Prefetch-Control:off","Content-Security-Policy:default-src'none';connect-src'self';font-src'self';frame-ancestors'none';img-src'self';manifest-src'self';script-src'self';style-src'self''unsafe-inline';form-action'self'","X-Frame-Options:DENY","X-XSS-Protection:0","X-Content-Type-Options:nosniff","Referrer-Policy:strict-origin-when-cross-origin"]'
+    sudo pihole-FTL --config webserver.headers '["X-DNS-Prefetch-Control:off","Content-Security-Policy:default-src'none';connect-src'self';font-src'self';frame-ancestors'none';img-src'self'data:;manifest-src'self';script-src'self';style-src'self''unsafe-inline';form-action'self'","X-Frame-Options:DENY","X-XSS-Protection:0","X-Content-Type-Options:nosniff","Referrer-Policy:strict-origin-when-cross-origin"]'
     ```
 === "Environment (Docker Compose)"
     ```yaml
     environment:
       FTLCONF_webserver_headers: |-
         X-DNS-Prefetch-Control: off
-        Content-Security-Policy: default-src 'none'; connect-src 'self'; font-src 'self'; frame-ancestors 'none'; img-src 'self'; manifest-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; form-action 'self
+        Content-Security-Policy: default-src 'none'; connect-src 'self'; font-src 'self'; frame-ancestors 'none'; img-src 'self' data:; manifest-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; form-action 'self
         X-Frame-Options: DENY
         X-XSS-Protection: 0
         X-Content-Type-Options: nosniff
@@ -2709,6 +3308,41 @@ An array of permitted CivetWeb options
       FTLCONF_webserver_advancedOpts: |-
         num_threads=8
         max_request_size=32768
+    ```
+
+### `trustedProxies`
+
+Reverse proxies trusted to name the client. Over a connection from one of these
+addresses, a PROXY protocol v2 header (e.g., HAProxy with send-proxy-v2-ssl) names
+the client of all its requests and whether that client used TLS. With
+dns.dohReverseProxy enabled, a DoH request from such a proxy without that header is
+served if X-Forwarded-Proto is `"https"` (e.g., nginx, Traefik or Caddy), and it is
+attributed to the client X-Forwarded-For names. The headers of any other peer are
+ignored. A proxy on the same host connects from 127.0.0.1 or ::1, and trusting those
+lets every local process choose the client its requests are attributed to.
+
+**Example:** `[ "192.168.1.10", "10.0.0.0/24" ]`
+
+**Allowed values are:**
+Array of IP addresses and/or subnets in CIDR notation
+
+**Default value:** `[]`
+
+=== "TOML"
+    ```toml
+    [webserver]
+      trustedProxies = [ "192.168.1.10", "10.0.0.0/24" ]
+    ```
+=== "CLI"
+    ```shell
+    sudo pihole-FTL --config webserver.trustedProxies '[ "192.168.1.10", "10.0.0.0/24" ]'
+    ```
+=== "Environment (Docker Compose)"
+    ```yaml
+    environment:
+      FTLCONF_webserver_trustedProxies: |-
+        192.168.1.10
+        10.0.0.0/24
     ```
 
 
@@ -2791,6 +3425,8 @@ section as well as a 'PRIVATE KEY' section).
 The `*.pem` file can be created using `cp server.crt server.pem && cat server.key >>
 server.pem` if you have these files instead
 
+The file is reloaded automatically when it changes.
+
 **Allowed values are:**
 A valid TLS certificate file (`*.pem`)
 
@@ -2816,7 +3452,8 @@ A valid TLS certificate file (`*.pem`)
 Number of days the automatically generated self-signed TLS/SSL certificate will be
 valid for.
 
-Defaults to 47 days. A minimum of 7 days is enforced.
+Defaults to 47 days. A minimum of 7 days and a maximum of 36500 days (100 years) are
+enforced.
 Some devices may enforce shorter validity ranges. Note that defining a lower
 validity range may require you to accept the self-signed certificate more often in
 your browser.
@@ -2842,6 +3479,64 @@ roughly 30 years for the certificate.
     ```yaml
     environment:
       FTLCONF_webserver_tls_validity: 47
+    ```
+
+### `minVersion`
+
+Lowest TLS version accepted for HTTPS and DNS-over-TLS.
+
+HTTP/3 and DNS-over-QUIC always use TLS 1.3.
+
+**Allowed values are:**
+
+- `"1.2"`  
+Accept TLS 1.2 and TLS 1.3.
+
+- `"1.3"`  
+Accept TLS 1.3 only, older clients cannot connect.
+
+**Default value:** `"1.2"`
+
+=== "TOML"
+    ```toml
+    [webserver.tls]
+      minVersion = "1.2"
+    ```
+=== "CLI"
+    ```shell
+    sudo pihole-FTL --config webserver.tls.minVersion "1.2"
+    ```
+=== "Environment (Docker Compose)"
+    ```yaml
+    environment:
+      FTLCONF_webserver_tls_minVersion: '1.2'
+    ```
+
+### `groups`
+
+Key exchange groups offered for HTTPS, HTTP/3, DNS-over-TLS and DNS-over-QUIC.
+
+Separate names with colons, e.g., `"X25519MLKEM768:secp384r1"`. Post-quantum groups
+such as X25519MLKEM768 work with TLS 1.3 clients only.
+
+**Allowed values are:**
+An OpenSSL group list, or empty for the OpenSSL defaults
+
+**Default value:** `""`
+
+=== "TOML"
+    ```toml
+    [webserver.tls]
+      groups = ""
+    ```
+=== "CLI"
+    ```shell
+    sudo pihole-FTL --config webserver.tls.groups ""
+    ```
+=== "Environment (Docker Compose)"
+    ```yaml
+    environment:
+      FTLCONF_webserver_tls_groups: ''
     ```
 
 
@@ -3451,6 +4146,130 @@ Kelvin
     ```
 
 
+## `[webserver.api.mcp]`
+
+### `tokenHash`
+
+SHA-256 hash of the MCP bearer token. Empty disables MCP.
+
+**Allowed values are:**
+An empty string or a SHA-256 digest in hexadecimal
+
+**Default value:** `""`
+
+=== "TOML"
+    ```toml
+    [webserver.api.mcp]
+      tokenHash = ""
+    ```
+=== "CLI"
+    ```shell
+    sudo pihole-FTL --config webserver.api.mcp.tokenHash ""
+    ```
+=== "Environment (Docker Compose)"
+    ```yaml
+    environment:
+      FTLCONF_webserver_api_mcp_tokenHash: ''
+    ```
+
+### `blocking`
+
+Allow MCP to change blocking permanently or for a specified time.
+
+**Allowed values are:**
+true or false
+
+**Default value:** `false`
+
+=== "TOML"
+    ```toml
+    [webserver.api.mcp]
+      blocking = false
+    ```
+=== "CLI"
+    ```shell
+    sudo pihole-FTL --config webserver.api.mcp.blocking false
+    ```
+=== "Environment (Docker Compose)"
+    ```yaml
+    environment:
+      FTLCONF_webserver_api_mcp_blocking: false
+    ```
+
+### `management`
+
+Allow MCP to edit domains, subscriptions, clients and groups. This can also bypass
+blocking, e.g., via allow rules or disabled groups.
+
+**Allowed values are:**
+true or false
+
+**Default value:** `false`
+
+=== "TOML"
+    ```toml
+    [webserver.api.mcp]
+      management = false
+    ```
+=== "CLI"
+    ```shell
+    sudo pihole-FTL --config webserver.api.mcp.management false
+    ```
+=== "Environment (Docker Compose)"
+    ```yaml
+    environment:
+      FTLCONF_webserver_api_mcp_management: false
+    ```
+
+### `config`
+
+Allow MCP to change selected DNS, DHCP and resolver settings.
+
+**Allowed values are:**
+true or false
+
+**Default value:** `false`
+
+=== "TOML"
+    ```toml
+    [webserver.api.mcp]
+      config = false
+    ```
+=== "CLI"
+    ```shell
+    sudo pihole-FTL --config webserver.api.mcp.config false
+    ```
+=== "Environment (Docker Compose)"
+    ```yaml
+    environment:
+      FTLCONF_webserver_api_mcp_config: false
+    ```
+
+### `maintenance`
+
+Allow MCP to update gravity and request maintenance actions.
+
+**Allowed values are:**
+true or false
+
+**Default value:** `false`
+
+=== "TOML"
+    ```toml
+    [webserver.api.mcp]
+      maintenance = false
+    ```
+=== "CLI"
+    ```shell
+    sudo pihole-FTL --config webserver.api.mcp.maintenance false
+    ```
+=== "Environment (Docker Compose)"
+    ```yaml
+    environment:
+      FTLCONF_webserver_api_mcp_maintenance: false
+    ```
+
+
 ## `[files]`
 
 ### `database`
@@ -3475,31 +4294,6 @@ Any FTL database
     ```yaml
     environment:
       FTLCONF_files_database: '/etc/pihole/pihole-FTL.db'
-    ```
-
-### `tmp_db`
-
-The location of FTL's short-term temporary database (only used when
-database.forceDisk is true)
-
-**Allowed values are:**
-Any FTL database
-
-**Default value:** `"/etc/pihole/pihole-tmp.db"`
-
-=== "TOML"
-    ```toml
-    [files]
-      tmp_db = "/etc/pihole/pihole-tmp.db"
-    ```
-=== "CLI"
-    ```shell
-    sudo pihole-FTL --config files.tmp_db "/etc/pihole/pihole-tmp.db"
-    ```
-=== "Environment (Docker Compose)"
-    ```yaml
-    environment:
-      FTLCONF_files_tmp_db: '/etc/pihole/pihole-tmp.db'
     ```
 
 ### `gravity`
@@ -3636,6 +4430,9 @@ any writable file
 
 The log file used by the embedded dnsmasq DNS server
 
+Setting this to an empty string disables pihole.log. Everything dnsmasq logs,
+including queries and DHCP activity, then goes to syslog.
+
 **Allowed values are:**
 Any writable file
 
@@ -3750,6 +4547,41 @@ A positive integer value between 0 and 300
     ```yaml
     environment:
       FTLCONF_misc_delay_startup: 0
+    ```
+
+### `restart_delay`
+
+Some configuration changes can only be applied by restarting the DNS resolver. When a
+client changes many settings one after another, restarting on each of them takes the
+resolver down repeatedly. With this setting, FTL waits the given number of seconds
+and applies everything arriving in the meantime in a single restart.
+
+This setting takes any integer value between 0 and 60 seconds, where 0 restarts
+immediately. Each further change extends the wait, but a restart is postponed by no
+more than five times this value (hard-coded). The wait is checked once a second, so
+the actual delay is rounded up accordingly. Deliberate one-off actions such as a
+Teleporter import or an explicit restart request are never delayed. The web
+interface does not wait for a delayed restart and may show a change as applied
+before FTL has restarted.
+
+**Allowed values are:**
+A positive integer value between 0 and 60
+
+**Default value:** `0`
+
+=== "TOML"
+    ```toml
+    [misc]
+      restart_delay = 0
+    ```
+=== "CLI"
+    ```shell
+    sudo pihole-FTL --config misc.restart_delay 0
+    ```
+=== "Environment (Docker Compose)"
+    ```yaml
+    environment:
+      FTLCONF_misc_restart_delay: 0
     ```
 
 ### `nice`
@@ -4763,7 +5595,8 @@ true or false
 
 Temporary flag that may print additional information. This debug flag is meant to be
 used whenever needed for temporary investigations. The logged content may change
-without further notice at any time.
+without further notice at any time. Enabling this flag also raises the resolution of
+all log timestamps from milliseconds to microseconds.
 
 **Allowed values are:**
 true or false
@@ -4906,6 +5739,58 @@ true or false
     ```yaml
     environment:
       FTLCONF_debug_performance: false
+    ```
+
+### `dotdoh`
+
+Print periodic per-upstream statistics for the encrypted-upstream (DoT/DoH) proxy:
+query throughput, connection reuse depth, TLS session resumption and how often a
+full handshake was needed. Useful for assessing keep-alive effectiveness against
+real upstream resolvers.
+
+**Allowed values are:**
+true or false
+
+**Default value:** `false`
+
+=== "TOML"
+    ```toml
+    [debug]
+      dotdoh = false
+    ```
+=== "CLI"
+    ```shell
+    sudo pihole-FTL --config debug.dotdoh false
+    ```
+=== "Environment (Docker Compose)"
+    ```yaml
+    environment:
+      FTLCONF_debug_dotdoh: false
+    ```
+
+### `cluster`
+
+Print debugging information about the cluster: every request sent to a peer, the
+answer it gave, and how the DHCP election and configuration synchronization decided.
+
+**Allowed values are:**
+true or false
+
+**Default value:** `false`
+
+=== "TOML"
+    ```toml
+    [debug]
+      cluster = false
+    ```
+=== "CLI"
+    ```shell
+    sudo pihole-FTL --config debug.cluster false
+    ```
+=== "Environment (Docker Compose)"
+    ```yaml
+    environment:
+      FTLCONF_debug_cluster: false
     ```
 
 ### `all`
