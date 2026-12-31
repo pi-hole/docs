@@ -217,10 +217,10 @@ not_in_nav: |
   /abbreviations.md
 
 extra:
-  # Set by netlify.toml on the development branch deploy
+  # Set by netlify.toml on the development and beta branch deploys
   development: !ENV [DOCS_DEVELOPMENT, false]
   release_url: 'https://docs.pi-hole.net/'
-  development_url: 'https://development--pihole-docs.netlify.app/'
+  development_url: 'https://beta-docs.pi-hole.net/'
   # Shows the release/development switch in the header (overrides/partials/alternate.html)
   alternate: true
   social:

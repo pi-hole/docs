@@ -3,9 +3,9 @@
 <nav class="docs-switch" aria-label="Documentation version">
   {% if config.extra.development %}
     <a href="{{ config.extra.release_url }}{{ path }}">Latest</a>
-    <span class="docs-dev" aria-current="true">Dev<span>elopment</span></span>
+    <span class="docs-dev" aria-current="true">Beta</span>
   {% else %}
     <span aria-current="true">Latest</span>
-    <a href="{{ config.extra.development_url }}{{ path }}">Dev<span>elopment</span></a>
+    <a href="{{ config.extra.development_url }}{{ path }}">Beta</a>
   {% endif %}
 </nav>
