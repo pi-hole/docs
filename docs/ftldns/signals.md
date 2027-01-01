@@ -110,7 +110,7 @@ sudo killall -USR1 pihole-FTL
 
 ### `SIGUSR2`
 
-When logging directly to a file (configured via [`files.log.dnsmasq`](configfile.md#dnsmasq), default `/var/log/pihole/pihole.log`), `SIGUSR2` causes `pihole-FTL` to close and reopen the log file. This is commonly used for [logrotate](https://github.com/pi-hole/pi-hole/blob/master/advanced/Templates/logrotate).
+`SIGUSR2` causes `pihole-FTL` to close and reopen its [log files](logging.md) `FTL.log`, `webserver.log` and `pihole.log`. Pi-hole's [logrotate](https://github.com/pi-hole/pi-hole/blob/master/advanced/Templates/logrotate) configuration sends it after rotating them.
 
 ```bash
 sudo killall -USR2 pihole-FTL
