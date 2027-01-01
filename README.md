@@ -14,6 +14,8 @@ This repo is the source for the official [Pi-hole documentation](https://docs.pi
 
 ### How to contribute
 
+Please open pull requests against the `development` branch, which is published at <https://dev-docs.pi-hole.net/>. It is merged into `master`, the docs of the latest release, on release day.
+
 To add a new link on the navigation panel you need to edit the `mkdocs.yml` file in the root of the repo. There is a guide for building the navbar [on the mkdocs wiki](https://www.mkdocs.org/user-guide/configuration/#nav)
 
 To add a new document or guide.

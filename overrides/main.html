@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+
+{% block extrahead %}
+  {% if config.extra.development %}
+    <meta name="robots" content="noindex">
+  {% endif %}
+{% endblock %}
+
+{% block hero %}
+  {% if config.extra.development %}
+    <aside class="docs-notice">
+      <span class="md-icon" aria-hidden="true">{% include ".icons/material/flask-outline.svg" %}</span>
+      <span><strong>Beta docs</strong> Unreleased features are subject to change.</span>
+    </aside>
+  {% endif %}
+{% endblock %}
+
+{% block scripts %}
+  {{ super() }}
+  <script>
+    function updateDocsSwitch(url) {
+      var link = document.querySelector(".docs-switch a")
+      link.pathname = url.pathname
+      link.hash = url.hash
+    }
+
+    // Material only emits subsequent navigations. Include the initial section
+    // and the requested path when serving the shared 404 page.
+    updateDocsSwitch(location)
+    location$.subscribe(updateDocsSwitch)
+  </script>
+{% endblock %}

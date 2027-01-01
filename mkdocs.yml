@@ -1,7 +1,7 @@
 site_name: 'Pi-hole documentation'
-site_url: 'https://docs.pi-hole.net/'
+site_url: !ENV [DOCS_SITE_URL, 'https://docs.pi-hole.net/']
 repo_url: 'https://github.com/pi-hole/pi-hole'
-edit_uri: '../docs/blob/master/docs/'
+edit_uri: !ENV [DOCS_EDIT_URI, '../docs/blob/master/docs/']
 copyright:
 remote_branch: gh-pages
 validation:
@@ -217,6 +217,12 @@ not_in_nav: |
   /abbreviations.md
 
 extra:
+  # Set by netlify.toml on the development and beta branch deploys
+  development: !ENV [DOCS_DEVELOPMENT, false]
+  release_url: 'https://docs.pi-hole.net/'
+  development_url: 'https://beta-docs.pi-hole.net/'
+  # Shows the release/development switch in the header (overrides/partials/alternate.html)
+  alternate: true
   social:
     - icon: fontawesome/solid/earth-americas
       link: https://pi-hole.net/
