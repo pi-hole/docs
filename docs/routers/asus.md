@@ -7,4 +7,4 @@ You can find the FAQ here: [https://www.asus.com/support/FAQ/1046062/](https://w
 <!-- markdownlint-disable code-block-style -->
 !!! warning "Be careful when you setting WAN DNS server to Pi-hole and enable conditional forwarding"
 
-    This can cause DNS loop between router and Pi-hole for unkown hostnames.
+    This can cause DNS loop between router and Pi-hole for unknown hostnames.
