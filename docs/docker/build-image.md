@@ -34,7 +34,7 @@ If no options are specified, the following command will be executed:
 
 When contributing, it's always a good idea to test your changes before submitting a pull request. Simply running `./build.sh` will allow you to do so.
 
-There is also `./build-and-test.sh`, which can be used to verify the tests that are run on Github pass with your changes.
+There is also `./test/run.sh`, which can be used to verify the tests that are run on Github pass with your changes.
 
 ```bash
 git checkout -b myNewFeatureBranch
@@ -60,6 +60,16 @@ Occasionally you may need to try an alternative branch of one of the components 
 git checkout fix/logRotate
 ./build.sh
 ```
+
+### Testing a branch without cloning
+
+If you have been asked to test a branch and don't need the source, Docker can build it straight from GitHub:
+
+```bash
+docker buildx build --no-cache --load -t pihole:local "https://github.com/pi-hole/docker-pi-hole.git#branchName:src"
+```
+
+Replace `branchName` with the branch you were given. Core, Web, FTL and PADD come from their `development` branches, so use a fresh volume or a copy of your existing one.
 
 ## Using the built image
 
