@@ -26,7 +26,7 @@ When requesting or submitting new features, first consider whether it might be u
 - Check the pull requests to ensure that another person hasn't already submitted the feature or fix.
 - Read and understand the [DCO guidelines](./dco.md)  for the project.
 - Our repos require users to (cryptographically) sign their commits (which is different to sign-off!). Our recommendation is to use `ssh` keys. Basics steps are [outlined here](./sign.md).
-- Before a pull requets can be accepted, the repo-specific tests need to pass. Please test them locally first.
+- Before a pull requests can be accepted, the repo-specific tests need to pass. Please test them locally first.
 
 ### Technical Requirements
 
