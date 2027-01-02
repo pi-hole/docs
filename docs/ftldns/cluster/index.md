@@ -57,6 +57,17 @@ that clients use for DNS.
   while *every* member is an `https://` one, whatever the setting says: a signature keeps a peer
   from changing them, not from reading them.
 
+- **Whether blocking is on.** "Disable blocking" and `pihole disable 5m` act on all nodes, whichever
+  one you use, and so does enabling it again. This includes pauses for a client or a group and
+  domains you allow for a while. Timers live in memory only: a node that restarts takes a running
+  one back from the others. If two nodes that cannot see each other set different pauses, the later
+  list replaces the other.
+
+    Pauses for a loopback client such as `127.0.0.1` stay on the node they are made on, as that
+    address is another machine on each of them. In Docker, clients can appear as the address of the
+    bridge (e.g., `172.17.0.1`) on every host. FTL cannot tell these apart, so a pause for that
+    address applies to all nodes.
+
 And what it deliberately does *not*:
 
 - **Anything that names one particular machine.** The interface it listens on, the addresses it
@@ -67,10 +78,6 @@ And what it deliberately does *not*:
   each of them has to be able to serve it on its own. The static leases in `dhcp.hosts` do travel,
   as the node taking over needs them, and so do the *leases themselves*, from whichever node is
   handing out addresses to the ones that might have to take over.
-- **Whether blocking is on.** "Disable blocking" and `pihole disable 5m` act on the node you asked
-  only, with a timer or without - a timed pause lives in that node's memory. Pause each node you
-  want paused. A restart ends a pause early, and in a cluster somebody else's settings change can
-  be what restarts the node.
 - **Anything that is an instruction rather than a setting.** `misc.dnsmasq_lines`,
   `misc.etc_dnsmasq_d` and `webserver.advancedOpts` are handed to dnsmasq and to the webserver as
   written, so a node able to set them on its peers would be a node able to run commands on them.
