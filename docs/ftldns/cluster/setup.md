@@ -85,7 +85,8 @@ At this point the nodes are talking to each other, and within a round or two the
     built this way nobody has changed anything yet - none of the commands above is a setting the
     cluster carries - so there is no "newest" to go on, and the nodes settle on one of them
     arbitrarily in the first round they can all see each other. That applies to every setting and to
-    group management alike.
+    group management alike. Only blocking always starts enabled, even if it was disabled on one of
+    the nodes before.
 
 A node that holds no version of anything - a fresh install on which nothing has been changed since
 clustering started there - only settles that way with nodes that hold none either. Where a member
