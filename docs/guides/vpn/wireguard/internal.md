@@ -17,7 +17,7 @@ Then apply the new option with the command below.
 sudo sysctl --system
 ```
 
-If you see the options repeated like
+If you see those options echoed to the terminal like:
 
 ```plain
 net.ipv4.ip_forward = 1
@@ -54,16 +54,16 @@ PostDown = iptables -w -t nat -D POSTROUTING -o eth0 -j MASQUERADE; ip6tables -w
 !!! warning "**Important:** Substitute interface"
     **Without the correct interface name, this will not work!**
 
-    Substitute `eth0` in the preceding lines to match the Internet-facing interface. This may be `enp2s0` or similar on more recent Ubuntu versions. If you are unsure, you can use `ip a` to find the correct interface name. The interface name is the one that is connected to the Internet.
+    Substitute `eth0` in the preceding lines to match the Internet-facing interface. This may be `enp2s0` or similar on more recent Ubuntu versions. If you are unsure, you can use `ip a` to find the correct interface name. The interface name is the one that is connected to the Internet (it will have an `inet` address *other than* `127.0.0.1`).
 
     If you are using the `nftables` method, you do not need to specify the interface name in the `PostUp` and `PostDown` lines.
 <!-- markdownlint-enable code-block-style -->
 
-`PostUp` and `PostDown` defines steps to be run after the interface is turned on or off, respectively. In this case, iptables is used to set Linux IP masquerade rules to allow all the clients to share the server’s IPv4 and IPv6 address.
+`PostUp` and `PostDown` defines steps to be run after the wireguard interface is turned on or off, respectively. In this case, iptables is used to set Linux IP masquerade rules to allow all the clients to share the server’s IPv4 and IPv6 address.
 The rules will then be cleared once the tunnel is down.
 
 <!-- markdownlint-disable code-block-style -->
-??? info "Exemplary server config file with this change"
+??? info "Exemplary server config file (wg0.conf) with this change"
     ```plain
     [Interface]
     PrivateKey = [your server's private key]
@@ -86,7 +86,7 @@ The rules will then be cleared once the tunnel is down.
 <!-- markdownlint-enable code-block-style -->
 ## Allow clients to access other devices
 
-In our standard configuration, we have configured the clients in such a way that they can only speak to the server. Add the network range of your local network in CIDR notation (e.g., `192.168.2.1 - 192.168.2.254` -> `192.168.2.0/24`) in the `[Peers]` section of all clients you want to have this feature:
+In our standard configuration, we have configured the clients in such a way that they can only speak to the Pi-hole server. To allow clients to access other devices on your network, you add to each client's `AllowedIPs` setting. You can add just a single internal IP address (if say, you're running a media server on a machine with a reserved IP address at 168.192.2.200), or if you'd rather add a whole range of internal IPs, use CIDR notation (e.g. for the range `192.168.2.1 - 192.168.2.254` you would specify `192.168.2.0/24`) in the `[Peer]` section of all clients you want to have this feature:
 
 ```plain
 [Peer]
@@ -94,6 +94,8 @@ AllowedIPs = 10.0.0.0/24, fd08:4711::/64, 192.168.2.0/24
 ```
 
 It is possible to add this only for a few clients, leaving the others isolated to only the Pi-hole server itself.
+
+Note that this change has to be made on each client that you want to be able to access devices on your home network. If the wireguard app on the relevant devices allow it (the android app does) you can edit its configuration within the app. Alternatively, you can edit the relevant dedicated config file(s) that you created earlier in this guide, and then re-copy those configs to the relevant devices (e.g. via QR code `qrencode -t ansiutf8 < "/etc/wireguard/bobs_ipad.conf"`). You do NOT need to edit anything in the server config file `wg0.conf`.
 
 <!-- markdownlint-disable code-block-style -->
 ??? info "Exemplary client config file with this change"
