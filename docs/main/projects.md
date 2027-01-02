@@ -24,3 +24,4 @@ description: Things built with Pi-hole
 - [Holeberry](https://github.com/pedrovieira/Holeberry): A native macOS menu bar app to monitor and control your Pi-hole instances
 - [Dobbelt-Pi-hole](https://github.com/tursoe/Dobbelt-Pi-hole): A lightweight dashboard for managing two, three or four Pi-hole v6 instances, with Docker installation and English, Danish and German interfaces.
 - [ph-intercept](https://github.com/m00grin/ph-intercept): A real-time dashboard that turns live DNS queries from Pi-hole v6 into a pixel-art space shooter. Blocked queries get shot down, allowed ones fly past, and you can toggle blocking or update Gravity from the HUD. Runs as a single Docker container.
+- [NRD Lookup Table](https://github.com/domainkits/nrd-lookup-table): Blocks newly registered domains with Pi-hole v6 via a local upstream DNS container. ([Table downloads](https://domainkits.com/download/nrd-lookup-table))
