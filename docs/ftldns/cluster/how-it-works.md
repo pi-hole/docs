@@ -118,7 +118,8 @@ DHCP failover and the virtual IP are left exactly as they are: nothing is taken 
 is placed. That is deliberate - a second DHCP server on one range is worse than a virtual address
 that is not there - but it does mean a cluster whose other members are not set up yet decides
 nothing at all. The warning in the log names it, and the line above it names the member and the
-reason.
+reason. A node that served DHCP before a reboot or a full restart keeps it off until a member
+accepts it again, and says so in a Pi-hole diagnosis message.
 
 #### The leases travel with it
 
