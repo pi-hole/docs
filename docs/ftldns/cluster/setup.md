@@ -147,6 +147,15 @@ Leave `cluster.avoidGravity` off unless you want a gravity run alone to trigger 
 
 ---
 
+#### A local resolver such as unbound
+
+`dns.upstreams` is synchronized, so every node uses the same list. An entry like
+`127.0.0.1#5335` points each node at its own unbound, and a node whose resolver stops still
+keeps the virtual IP: FTL does not look at upstreams when it decides which node holds it.
+List each node's resolver by its LAN address instead, e.g., `192.168.1.10#5335` and
+`192.168.1.11#5335`, with each unbound listening on that address and accepting the other node.
+Then whichever node holds the virtual IP can still resolve.
+
 ### Trying it out with Docker
 
 The quickest way to see a cluster work is three containers on one host. They reach each other over
